@@ -1,0 +1,2626 @@
+<!DOCTYPE html>
+<!--
+  KelasKu — LMS Terpadu Guru & Siswa
+  File tunggal (HTML + CSS + JS inline). Data disimpan di localStorage browser.
+  Login demo: guru@demo.sch.id / guru123  ·  siswa@demo.sch.id / siswa123
+  Cara pakai:
+    1. Buka folder ini di VS Code, lalu klik kanan kelasku-lms.html > "Open with Live Server"
+       (atau klik dua kali file-nya untuk membuka di browser).
+    2. Bagian utama: <style> = tampilan, <script> di akhir file = logika + data.
+    3. Tidak perlu instalasi apa pun. Font diambil dari Google Fonts (butuh internet).
+-->
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>KelasKu — LMS Terpadu Guru &amp; Siswa</title>
+<meta name="description" content="KelasKu adalah Learning Management System ringan untuk sekolah dan universitas: multi-sekolah, kode kelas unik, materi, tugas, absensi, dan nilai dalam satu tempat." />
+<meta name="theme-color" content="#4f46e5" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Sora:wght@600;700&amp;display=swap" rel="stylesheet" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Cpath d='M18 40V26l14-8 14 8v14' stroke='white' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M26 40v-9h12v9' stroke='white' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./supabase-config.js"></script>
+<style>
+:root{
+  --brand:#4f46e5; --brand-2:#8b5cf6; --brand-soft:#eef0ff; --brand-ink:#312e81;
+  --bg:#f4f6fc; --card:#ffffff; --ink:#0b1220; --ink-2:#334155; --muted:#6b7a90;
+  --line:#e6eaf4; --line-2:#eef1f8;
+  --ok:#15803d; --ok-bg:#e8f7ee; --warn:#b45309; --warn-bg:#fef3c7;
+  --danger:#b91c1c; --danger-bg:#fee2e2; --info:#0369a1; --info-bg:#e0f2fe;
+  --radius:18px; --radius-sm:12px;
+  --shadow:0 1px 2px rgba(15,23,42,.04), 0 10px 28px -16px rgba(15,23,42,.22);
+  --shadow-lg:0 24px 60px -28px rgba(30,27,75,.45);
+  --sidebar:266px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  background:var(--bg); color:var(--ink); font-size:15px; line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4{font-family:Sora,Inter,system-ui,sans-serif; line-height:1.25; margin:0; letter-spacing:-.015em}
+p{margin:0}
+a{color:var(--brand); text-decoration:none}
+button{font-family:inherit}
+label{display:block}
+.no-scroll{overflow:hidden}
+.ic{width:20px; height:20px; flex:none; display:block}
+.ic.sm{width:16px; height:16px}
+.ic.lg{width:24px; height:24px}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ===== Buttons ===== */
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  border:1px solid transparent; border-radius:12px; padding:10px 16px;
+  font-weight:600; font-size:14px; cursor:pointer; background:#fff; color:var(--ink-2);
+  transition:transform .12s ease, box-shadow .16s ease, background .16s ease, border-color .16s ease;
+  white-space:nowrap; user-select:none;
+}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:linear-gradient(135deg,#4f46e5,#7c3aed); color:#fff; box-shadow:0 10px 22px -12px rgba(79,70,229,.9)}
+.btn.primary:hover{box-shadow:0 14px 26px -12px rgba(79,70,229,.95)}
+.btn.soft{background:var(--brand-soft); color:var(--brand-ink); border-color:#e2e4ff}
+.btn.soft:hover{background:#e6e8ff}
+.btn.ghost{background:transparent; border-color:var(--line); color:var(--ink-2)}
+.btn.ghost:hover{background:#f8fafc; border-color:#d8dfeb}
+.btn.danger{background:var(--danger-bg); color:var(--danger); border-color:#fbcaca}
+.btn.sm{padding:7px 12px; font-size:13px; border-radius:10px}
+.btn.block{width:100%}
+.btn:focus-visible,.icon-btn:focus-visible,.nav-item:focus-visible,.tab:focus-visible{outline:3px solid #c7d2fe; outline-offset:2px}
+.icon-btn{
+  width:38px; height:38px; display:inline-flex; align-items:center; justify-content:center;
+  border-radius:11px; border:1px solid var(--line); background:#fff; color:var(--ink-2); cursor:pointer;
+  transition:background .15s ease, border-color .15s ease;
+}
+.icon-btn:hover{background:#f8fafc; border-color:#d8dfeb}
+.icon-btn.sm{width:30px;height:30px;border-radius:9px}
+
+/* ===== Forms ===== */
+.field{display:flex; flex-direction:column; gap:6px; margin-bottom:14px}
+.field>span{font-size:13px; font-weight:600; color:var(--ink-2)}
+.field .hint{font-size:12px; color:var(--muted); font-weight:400}
+.input,.select,.textarea{
+  width:100%; padding:11px 13px; border-radius:11px; border:1px solid var(--line);
+  background:#fff; color:var(--ink); font-size:14px; font-family:inherit; outline:none;
+  transition:border-color .15s ease, box-shadow .15s ease;
+}
+.input::placeholder,.textarea::placeholder{color:#9aa7ba}
+.input:focus,.select:focus,.textarea:focus{border-color:#a5b4fc; box-shadow:0 0 0 4px rgba(99,102,241,.14)}
+.textarea{min-height:96px; resize:vertical; line-height:1.5}
+.select{appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7a90' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; padding-right:36px}
+.row{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+@media(max-width:560px){.row{grid-template-columns:1fr}}
+.stack{display:flex; flex-direction:column; gap:10px}
+.inline{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+.spacer{flex:1}
+.file-drop{
+  border:1.5px dashed #cbd5e1; border-radius:12px; padding:14px; text-align:center;
+  color:var(--muted); font-size:13px; background:#fbfcff; cursor:pointer;
+}
+.file-drop:hover{border-color:#a5b4fc; background:#f7f8ff}
+.file-drop input{display:none}
+.file-name{margin-top:8px; font-size:12.5px; color:var(--brand-ink); font-weight:600; word-break:break-all}
+
+/* ===== Auth ===== */
+.auth{display:grid; grid-template-columns:1.02fr .98fr; min-height:100vh}
+.auth-hero{
+  position:relative; overflow:hidden; color:#fff; padding:54px 52px; display:flex; flex-direction:column;
+  background:
+    radial-gradient(circle at 18% 8%, rgba(129,140,248,.85), transparent 46%),
+    radial-gradient(circle at 88% 84%, rgba(168,85,247,.6), transparent 48%),
+    linear-gradient(160deg,#1e1b4b 6%,#312e81 52%,#4338ca 100%);
+}
+.auth-hero::after{
+  content:""; position:absolute; inset:auto -80px -120px auto; width:340px; height:340px; border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.16),transparent 65%);
+}
+.auth-hero .hero-badge{
+  display:inline-flex; align-items:center; gap:8px; padding:7px 12px; border-radius:999px;
+  background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.22); font-size:12.5px; font-weight:600;
+  width:fit-content; backdrop-filter:blur(6px);
+}
+.auth-hero h1{font-size:40px; line-height:1.14; margin:26px 0 14px; max-width:15ch; letter-spacing:-.02em}
+.auth-hero h1 em{font-style:normal; color:#c7d2fe}
+.auth-hero .lead{color:#d7dbff; max-width:42ch; font-size:15px}
+.hero-list{list-style:none; padding:0; margin:28px 0 0; display:grid; gap:14px; max-width:420px}
+.hero-list li{display:flex; gap:12px; align-items:flex-start; font-size:14px; color:#e6e8ff}
+.hero-list .tick{
+  width:24px;height:24px;border-radius:8px;background:rgba(255,255,255,.16);display:grid;place-items:center;flex:none;margin-top:1px;
+}
+.hero-preview{
+  margin-top:auto; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.18);
+  border-radius:16px; padding:16px 18px; backdrop-filter:blur(8px); max-width:420px;
+}
+.hero-preview .hp-row{display:flex; align-items:center; justify-content:space-between; font-size:12.5px; color:#dbe0ff; margin-bottom:10px}
+.hp-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden}
+.hp-bar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#a5b4fc,#f0abfc)}
+.hero-preview .hp-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:14px}
+.hero-preview .hp-cell{background:rgba(255,255,255,.1);border-radius:10px;padding:9px 10px}
+.hero-preview .hp-cell b{display:block;font-size:16px;font-family:Sora,Inter,sans-serif}
+.hero-preview .hp-cell span{font-size:10.5px;color:#c9cfff}
+
+.auth-main{display:flex; flex-direction:column; align-items:center; justify-content:center; padding:38px 24px; background:#fff}
+.auth-card{width:100%; max-width:420px}
+.brand{display:flex; align-items:center; gap:11px; margin-bottom:26px}
+.brand .logo{
+  width:42px;height:42px;border-radius:13px;display:grid;place-items:center;color:#fff;
+  background:linear-gradient(135deg,#4f46e5,#8b5cf6); box-shadow:0 10px 20px -12px rgba(79,70,229,.9);
+}
+.brand .name{font-family:Sora,Inter,sans-serif; font-weight:700; font-size:19px; letter-spacing:-.02em}
+.brand .sub{font-size:11.5px; color:var(--muted); letter-spacing:.02em}
+.auth-card h2{font-size:25px; margin-bottom:6px}
+.auth-card .muted{color:var(--muted); font-size:13.5px; margin-bottom:20px}
+.segmented{display:grid; grid-template-columns:1fr 1fr; gap:4px; background:#f1f3fa; padding:4px; border-radius:12px; margin-bottom:20px}
+.segmented button{
+  border:0; background:transparent; padding:9px 10px; border-radius:9px; font-size:13.5px; font-weight:600;
+  color:var(--muted); cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px;
+}
+.segmented button.on{background:#fff; color:var(--brand-ink); box-shadow:0 1px 3px rgba(15,23,42,.12)}
+.role-cards{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px}
+.role-card{
+  border:1.5px solid var(--line); border-radius:12px; padding:12px; cursor:pointer; background:#fff;
+  transition:border-color .15s ease, background .15s ease, box-shadow .15s ease;
+}
+.role-card input{position:absolute; opacity:0; pointer-events:none}
+.role-card .rc-top{display:flex; align-items:center; gap:8px; font-weight:600; font-size:13.5px; color:var(--ink-2)}
+.role-card .rc-sub{font-size:11.5px; color:var(--muted); margin-top:2px; line-height:1.4}
+.role-card:has(input:checked){border-color:#a5b4fc; background:#f5f6ff; box-shadow:0 0 0 4px rgba(99,102,241,.1)}
+.auth-alt{margin-top:16px; font-size:13.5px; color:var(--muted); text-align:center}
+.auth-alt a{font-weight:600}
+.demo-box{
+  margin-top:20px; border:1px dashed #cbd5e1; border-radius:13px; padding:13px 14px; background:#fbfcff;
+}
+.demo-box .db-title{font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); margin-bottom:9px}
+.demo-box .db-btns{display:flex; gap:8px; flex-wrap:wrap}
+.auth-foot{margin-top:22px; font-size:12px; color:var(--muted); text-align:center}
+.auth-foot a{font-weight:600}
+@media(max-width:980px){
+  .auth{grid-template-columns:1fr}
+  .auth-hero{padding:32px 24px 30px}
+  .auth-hero h1{font-size:29px; margin:18px 0 10px; max-width:22ch}
+  .hero-list,.hero-preview{display:none}
+  .auth-main{padding:28px 20px 40px}
+}
+
+/* ===== App shell ===== */
+.shell{display:flex; min-height:100vh}
+.sidebar{
+  width:var(--sidebar); flex:none; background:#fff; border-right:1px solid var(--line);
+  padding:20px 16px; display:flex; flex-direction:column; gap:6px; position:sticky; top:0; height:100vh;
+}
+.sidebar .brand{margin:0 0 18px; padding:0 6px}
+.nav{display:flex; flex-direction:column; gap:3px}
+.nav-label{font-size:10.5px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:#94a3b8; padding:12px 10px 6px}
+.nav-item{
+  display:flex; align-items:center; gap:11px; padding:10px 12px; border-radius:11px;
+  color:var(--ink-2); font-weight:500; font-size:14px; cursor:pointer; border:0; background:transparent;
+  text-align:left; width:100%; transition:background .14s ease, color .14s ease;
+}
+.nav-item:hover{background:#f5f7fd}
+.nav-item .ic{color:#8394ab}
+.nav-item.active{background:var(--brand-soft); color:var(--brand-ink); font-weight:600}
+.nav-item.active .ic{color:var(--brand)}
+.nav-item .count{margin-left:auto; font-size:11px; font-weight:700; background:#eef2ff; color:var(--brand-ink); padding:1px 7px; border-radius:99px}
+.side-foot{margin-top:auto; padding-top:14px; border-top:1px solid var(--line-2); display:flex; flex-direction:column; gap:8px}
+.user-chip{display:flex; align-items:center; gap:10px; padding:8px; border-radius:12px; background:#f8fafc}
+.avatar{
+  width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;
+  background:linear-gradient(135deg,#6366f1,#a855f7); color:#fff; font-weight:700; font-size:13px; letter-spacing:.02em;
+}
+.avatar.lg{width:56px;height:56px;border-radius:16px;font-size:19px}
+.user-chip .uc-name{font-size:13px; font-weight:600; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:130px}
+.user-chip .uc-role{font-size:11px; color:var(--muted)}
+.main{flex:1; min-width:0; display:flex; flex-direction:column}
+.topbar{
+  position:sticky; top:0; z-index:30; background:rgba(244,246,252,.86); backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line); padding:12px 28px; display:flex; align-items:center; gap:14px;
+}
+.topbar h1{font-size:17px; font-weight:700}
+.topbar .tb-sub{font-size:12px; color:var(--muted); margin-top:1px}
+.topbar .tb-actions{display:flex; align-items:center; gap:8px; margin-left:auto}
+.tb-logout{display:none}
+.tb-logout:hover{color:var(--danger); border-color:#fecaca; background:var(--danger-bg)}
+.content{padding:24px 28px 56px; max-width:1240px; width:100%; margin:0 auto}
+.tabbar{display:none}
+@media(max-width:960px){
+  .sidebar{display:none}
+  .topbar{padding:11px 16px}
+  .tb-logout{display:inline-flex}
+  .content{padding:16px 16px 92px}
+  .tabbar{
+    display:flex; position:fixed; bottom:0; left:0; right:0; z-index:40; background:rgba(255,255,255,.96);
+    backdrop-filter:blur(12px); border-top:1px solid var(--line); padding:7px 6px calc(7px + env(safe-area-inset-bottom));
+  }
+  .tabbar button{
+    flex:1; border:0; background:transparent; display:flex; flex-direction:column; align-items:center; gap:3px;
+    font-size:10.5px; font-weight:600; color:#8b9aae; padding:5px 2px; border-radius:10px; cursor:pointer;
+  }
+  .tabbar button.active{color:var(--brand)}
+  .tabbar button.active .ic{color:var(--brand)}
+  .tabbar .ic{width:21px;height:21px}
+}
+
+/* ===== Cards & layout blocks ===== */
+.page-head{display:flex; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:20px}
+.page-head h2{font-size:22px}
+.page-head p{color:var(--muted); font-size:13.5px; margin-top:3px}
+.page-head .ph-actions{margin-left:auto; display:flex; gap:8px; flex-wrap:wrap}
+.card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:20px; min-width:0}
+.card.tight{padding:0; overflow:hidden}
+.card-head{display:flex; align-items:center; gap:12px; margin-bottom:16px}
+.card-head h3{font-size:15.5px}
+.card-head .ch-sub{font-size:12px; color:var(--muted)}
+.card-head .ch-actions{margin-left:auto; display:flex; gap:8px; align-items:center}
+.grid{display:grid; gap:16px; min-width:0}
+.grid>*{min-width:0}
+.grid.c2{grid-template-columns:repeat(2,1fr)}
+.grid.c3{grid-template-columns:repeat(3,1fr)}
+.grid.c4{grid-template-columns:repeat(4,1fr)}
+.grid.side{grid-template-columns:1.55fr 1fr; align-items:start}
+@media(max-width:1080px){.grid.c4{grid-template-columns:repeat(2,1fr)} .grid.c3{grid-template-columns:repeat(2,1fr)} .grid.side{grid-template-columns:1fr}}
+@media(max-width:720px){
+  .grid.c2,.grid.c3{grid-template-columns:1fr}
+  .grid.c4{grid-template-columns:repeat(2,1fr)}
+  .stat{padding:14px}
+  .stat .st-val{font-size:23px}
+  .stat .st-icon{width:32px;height:32px;margin-bottom:9px}
+  .list-row{flex-wrap:wrap}
+  .list-row .lr-icon{display:none}
+  .list-row .lr-side{width:100%;justify-content:flex-start;margin-top:8px}
+  .topbar .tb-sub{display:none}
+  .page-head h2{font-size:20px; line-height:1.25}
+  .page-head .ph-actions{width:100%}
+}
+.stat{background:#fff; border:1px solid var(--line); border-radius:16px; padding:16px 16px 14px; box-shadow:var(--shadow); position:relative; overflow:hidden}
+.stat .st-icon{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand); margin-bottom:12px}
+.stat .st-val{font-family:Sora,Inter,sans-serif; font-size:26px; font-weight:700; letter-spacing:-.02em; line-height:1.1}
+.stat .st-lab{font-size:12.5px; color:var(--muted); margin-top:3px}
+.stat .st-trend{font-size:11.5px; font-weight:600; margin-top:8px; display:inline-flex; align-items:center; gap:5px; color:var(--ok)}
+.stat.tint{background:linear-gradient(160deg,#4f46e5,#7c3aed); border-color:transparent; color:#fff}
+.stat.tint .st-icon{background:rgba(255,255,255,.18); color:#fff}
+.stat.tint .st-lab{color:#d9dcff}
+.stat.tint .st-trend{color:#e9d5ff}
+
+.badge{display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:700; padding:3px 9px; border-radius:99px; letter-spacing:.01em; white-space:nowrap}
+.badge.gray{background:#f1f5f9; color:#475569}
+.badge.ok{background:var(--ok-bg); color:var(--ok)}
+.badge.warn{background:var(--warn-bg); color:var(--warn)}
+.badge.danger{background:var(--danger-bg); color:var(--danger)}
+.badge.info{background:var(--info-bg); color:var(--info)}
+.badge.brand{background:var(--brand-soft); color:var(--brand-ink)}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
+
+.muted{color:var(--muted)}
+.tiny{font-size:12px}
+.small{font-size:13px}
+.strong{font-weight:600}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+
+/* class cards */
+.class-card{background:#fff; border:1px solid var(--line); border-radius:16px; padding:18px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:12px; transition:transform .16s ease, box-shadow .16s ease, border-color .16s ease}
+.class-card:hover{transform:translateY(-2px); box-shadow:0 18px 40px -26px rgba(30,27,75,.4); border-color:#d9dff2}
+.class-card .cc-top{display:flex; align-items:flex-start; gap:12px}
+.class-card .cc-icon{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#6366f1,#a855f7); flex:none}
+.class-card h3{font-size:16px}
+.class-card .cc-meta{font-size:12.5px; color:var(--muted); margin-top:2px}
+.class-card .cc-foot{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:auto}
+.code-chip{
+  display:inline-flex; align-items:center; gap:7px; font-family:ui-monospace,Menlo,monospace; font-weight:700;
+  font-size:12.5px; letter-spacing:.12em; background:#f5f3ff; color:#5b21b6; border:1px dashed #c4b5fd;
+  padding:4px 9px; border-radius:8px; cursor:pointer;
+}
+.code-chip:hover{background:#ede9fe}
+
+/* table */
+.table-wrap{overflow-x:auto; -webkit-overflow-scrolling:touch}
+table.tbl{width:100%; border-collapse:collapse; font-size:13.5px; min-width:560px}
+table.tbl th{
+  text-align:left; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:#7c8aa0;
+  font-weight:700; padding:10px 14px; border-bottom:1px solid var(--line); background:#fafbff; white-space:nowrap;
+}
+table.tbl td{padding:11px 14px; border-bottom:1px solid var(--line-2); vertical-align:middle}
+table.tbl tr:last-child td{border-bottom:0}
+table.tbl tbody tr:hover{background:#fbfcff}
+table.tbl .num{text-align:center; font-variant-numeric:tabular-nums}
+.cell-user{display:flex; align-items:center; gap:9px}
+.cell-user .avatar{width:30px;height:30px;border-radius:9px;font-size:11px}
+.cell-user .cu-name{font-weight:600; font-size:13.5px; line-height:1.2}
+.cell-user .cu-sub{font-size:11px; color:var(--muted)}
+
+/* tabs */
+.tabs{display:flex; gap:4px; border-bottom:1px solid var(--line); margin-bottom:18px; overflow-x:auto; scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  border:0; background:transparent; padding:10px 14px; font-size:13.5px; font-weight:600; color:var(--muted);
+  cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap; display:flex; align-items:center; gap:7px;
+}
+.tab:hover{color:var(--ink-2)}
+.tab.active{color:var(--brand); border-bottom-color:var(--brand)}
+
+/* list rows */
+.list{display:flex; flex-direction:column}
+.list-row{display:flex; align-items:center; gap:12px; padding:13px 16px; border-bottom:1px solid var(--line-2)}
+.list-row:last-child{border-bottom:0}
+.list-row:hover{background:#fbfcff}
+.list-row .lr-icon{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:#f1f5ff;color:#4f46e5;flex:none}
+.list-row .lr-main{min-width:0; flex:1}
+.list-row .lr-title{font-weight:600; font-size:13.8px; line-height:1.3; overflow:hidden; text-overflow:ellipsis}
+.list-row .lr-sub{font-size:12px; color:var(--muted); margin-top:1px; overflow:hidden; text-overflow:ellipsis}
+.list-row .lr-side{display:flex; align-items:center; gap:8px; flex:none}
+
+.empty{text-align:center; padding:36px 20px; color:var(--muted)}
+.empty .em-icon{width:52px;height:52px;border-radius:16px;background:#f1f5ff;color:#818cf8;display:grid;place-items:center;margin:0 auto 12px}
+.empty h4{font-size:14.5px; color:var(--ink-2); margin-bottom:4px}
+.empty p{font-size:13px; max-width:42ch; margin:0 auto}
+
+/* progress */
+.bar{height:7px; border-radius:99px; background:#eef1f8; overflow:hidden}
+.bar>i{display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,#6366f1,#a855f7)}
+.bar.ok>i{background:linear-gradient(90deg,#22c55e,#4ade80)}
+.bar.warn>i{background:linear-gradient(90deg,#f59e0b,#fbbf24)}
+.bar.danger>i{background:linear-gradient(90deg,#ef4444,#f87171)}
+.metric-row{display:flex; align-items:center; justify-content:space-between; font-size:12.5px; margin-bottom:6px; color:var(--ink-2)}
+
+/* modal */
+.modal-backdrop{
+  position:fixed; inset:0; background:rgba(15,23,42,.52); backdrop-filter:blur(3px); z-index:100;
+  display:flex; align-items:flex-start; justify-content:center; padding:28px 16px; overflow-y:auto;
+  animation:fade .16s ease;
+}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal{
+  background:#fff; border-radius:20px; width:100%; max-width:520px; box-shadow:var(--shadow-lg);
+  margin:auto; animation:pop .18s ease; overflow:hidden;
+}
+@keyframes pop{from{transform:translateY(10px) scale(.985); opacity:0}to{transform:none; opacity:1}}
+.modal.wide{max-width:820px}
+.modal-head{display:flex; align-items:flex-start; gap:12px; padding:20px 22px 0}
+.modal-head h3{font-size:17px}
+.modal-head .mh-sub{font-size:12.5px; color:var(--muted); margin-top:2px}
+.modal-head .mh-close{margin-left:auto}
+.modal-body{padding:18px 22px 22px}
+.modal-foot{display:flex; gap:9px; justify-content:flex-end; padding:0 22px 20px}
+.callout{border-radius:12px; padding:13px 14px; font-size:13px; line-height:1.55; border:1px solid transparent}
+.callout.info{background:#f5f7ff; border-color:#e0e7ff; color:#3730a3}
+.callout.warn{background:var(--warn-bg); border-color:#fde68a; color:#92400e}
+.callout.danger{background:var(--danger-bg); border-color:#fecaca; color:#991b1b}
+.callout.ok{background:var(--ok-bg); border-color:#bbf7d0; color:#166534}
+.callout b{font-weight:700}
+
+/* toast */
+#toast{position:fixed; z-index:200; left:50%; bottom:24px; transform:translateX(-50%); display:flex; flex-direction:column; gap:8px; align-items:center; pointer-events:none; width:calc(100% - 32px); max-width:420px}
+.toast{
+  background:#0b1220; color:#fff; padding:11px 16px; border-radius:12px; font-size:13.5px; font-weight:500;
+  box-shadow:0 16px 40px -18px rgba(0,0,0,.6); display:flex; align-items:center; gap:9px; width:100%;
+  animation:toastIn .2s ease;
+}
+.toast.ok{background:#14532d}
+.toast.error{background:#7f1d1d}
+@keyframes toastIn{from{opacity:0; transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* misc */
+.divider{height:1px; background:var(--line-2); margin:14px 0}
+.kv{display:flex; justify-content:space-between; gap:12px; font-size:13px; padding:6px 0}
+.kv .k{color:var(--muted)}
+.kv .v{font-weight:600; text-align:right}
+.chart-box{width:100%; overflow:hidden}
+.chart-box svg{width:100%; height:auto; display:block}
+.legend{display:flex; gap:16px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin-top:10px}
+.legend span{display:inline-flex; align-items:center; gap:6px}
+.legend i{width:9px;height:9px;border-radius:3px;display:inline-block}
+pre.code{
+  background:#0f172a; color:#e2e8f0; border-radius:12px; padding:14px 16px; overflow-x:auto;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px; line-height:1.6; margin:10px 0;
+}
+pre.code .cm{color:#94a3b8}
+.guide h3{font-size:17px; margin-bottom:6px}
+.guide h4{font-size:14.5px; margin:18px 0 6px}
+.guide p{font-size:13.8px; color:var(--ink-2); margin-bottom:8px}
+.guide ol,.guide ul{font-size:13.8px; color:var(--ink-2); padding-left:20px; margin:8px 0}
+.guide li{margin-bottom:7px}
+.guide li b{color:var(--ink)}
+.step{border-left:3px solid #c7d2fe; padding:2px 0 2px 16px; margin-bottom:22px}
+.step .step-no{display:inline-flex; align-items:center; gap:8px; font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#6366f1; margin-bottom:4px}
+details.sqlbox{border:1px solid var(--line); border-radius:12px; padding:10px 14px; background:#fbfcff; margin:10px 0}
+details.sqlbox summary{cursor:pointer; font-weight:600; font-size:13.5px; color:#4338ca}
+details.sqlbox[open] summary{margin-bottom:8px}
+.code-wrap{max-height:360px; overflow:auto; border-radius:12px}
+.code-wrap pre{margin:0}
+.guide-cards{display:grid; grid-template-columns:repeat(3,1fr); gap:14px}
+@media(max-width:820px){.guide-cards{grid-template-columns:1fr}}
+.guide-card{border:1px solid var(--line); border-radius:14px; padding:16px; background:#fbfcff}
+.guide-card h4{margin:0 0 6px; font-size:14px}
+.guide-card p{font-size:12.8px; margin:0 0 8px}
+.guide-card .tag{font-size:10.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:#15803d}
+.sub-card{background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:8px}
+.sub-card.head{background:linear-gradient(160deg,#eef0ff,#f5f0ff); border-color:#e0e7ff}
+@media print{.sidebar,.tabbar,.topbar{display:none}}
+</style>
+
+</head>
+<body>
+<div id="app"></div>
+<div id="modal-root"></div>
+<div id="toast" aria-live="polite"></div>
+<script>
+/* =========================================================================
+   KelasKu — LMS Terpadu (single-file demo)
+   Arsitektur : HTML + CSS + Vanilla JS, data disimpan di localStorage
+   Login demo : guru@demo.sch.id / guru123  ·  siswa@demo.sch.id / siswa123
+   ========================================================================= */
+(function () {
+  'use strict';
+
+  /* ---------------------------------------------------------------- utils */
+  const LS_DB = 'kelasku.db.v1';
+  const LS_SESS = 'kelasku.session.v1';
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+  const uid = (p) => p + '-' + Math.random().toString(36).slice(2, 9);
+  const esc = (v) => String(v === null || v === undefined ? '' : v)
+    .replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const pad = (n) => String(n).padStart(2, '0');
+  const toISO = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const todayISO = () => toISO(new Date());
+  const rel = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return toISO(d); };
+  const fmtDate = (iso) => {
+    if (!iso) return '—';
+    const d = new Date(String(iso).length === 10 ? iso + 'T00:00:00' : iso);
+    if (isNaN(d.getTime())) return String(iso);
+    return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+  };
+  const fmtDay = (iso) => {
+    const d = new Date(String(iso).length === 10 ? iso + 'T00:00:00' : iso);
+    if (isNaN(d.getTime())) return String(iso);
+    return d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  };
+  const fmtDateTime = (iso) => {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '—';
+    return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ' · ' +
+      d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+  };
+  const dayDiff = (iso) => {
+    if (!iso) return 0;
+    const target = new Date(iso + 'T23:59:59');
+    return Math.ceil((target.getTime() - Date.now()) / 86400000);
+  };
+  const round = (n, d) => { const f = Math.pow(10, d || 0); return Math.round(n * f) / f; };
+  const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+  const initials = (name) => (name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+  const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const makeCode = (len) => {
+    let s = '';
+    for (let i = 0; i < (len || 6); i++) s += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+    return s;
+  };
+  const scoreTone = (s) => (s >= 85 ? 'ok' : s >= 70 ? 'info' : s >= 60 ? 'warn' : 'danger');
+
+  /* --------------------------------------------------------------- icons */
+  const ICONS = {
+    grid: '<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/>',
+    book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+    clipboard: '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1.4"/>',
+    check: '<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+    chart: '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
+    folder: '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+    user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+    plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+    search: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+    upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+    trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+    rocket: '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>',
+    x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+    edit: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4z"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+    video: '<polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2.4"/>',
+    cap: '<path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/>',
+    copy: '<rect x="9" y="9" width="12" height="12" rx="2.4"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    arrow: '<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>',
+    bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+    file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>',
+    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+    help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.4-3 4"/><line x1="12" y1="17" x2="12.01" y2="17"/>'
+  };
+  function icon(name, cls) {
+    return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
+  }
+
+  /* -------------------------------------------------------------- storage */
+  const Store = {
+    load() {
+      try { const raw = localStorage.getItem(LS_DB); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+    },
+    save(db) {
+      try { localStorage.setItem(LS_DB, JSON.stringify(db)); return true; }
+      catch (e) { toast('Penyimpanan browser penuh. Hapus file besar atau gunakan file yang lebih kecil.', 'error'); return false; }
+    },
+    reset() {
+      localStorage.removeItem(LS_DB);
+      localStorage.removeItem(LS_SESS);
+      location.reload();
+    }
+  };
+
+  /* ----------------------------------------------------------------- seed */
+  function seed() {
+    const schA = 'SMA Negeri 1 Bandung';
+    const schB = 'SMA Negeri 3 Bandung';
+    const now = new Date().toISOString();
+
+    const users = [
+      { id: 'u-g1', name: 'Budi Santoso, S.Pd.', email: 'guru@demo.sch.id', role: 'guru', school: schA, ident: '198504122010011003', subject: 'Fisika', createdAt: now },
+      { id: 'u-g2', name: 'Siti Aminah, M.Pd.', email: 'siti@demo.sch.id', role: 'guru', school: schB, ident: '199002152015022001', subject: 'Matematika', createdAt: now },
+      { id: 'u-s1', name: 'Rani Puspita', email: 'siswa@demo.sch.id', role: 'siswa', school: schA, ident: '0051234567', grade: 'X', createdAt: now },
+      { id: 'u-s2', name: 'Aditya Pratama', email: 'aditya@demo.sch.id', role: 'siswa', school: schA, ident: '0051234568', grade: 'X', createdAt: now },
+      { id: 'u-s3', name: 'Nabila Zahra', email: 'nabila@demo.sch.id', role: 'siswa', school: schA, ident: '0051234569', grade: 'X', createdAt: now },
+      { id: 'u-s4', name: 'Rizky Maulana', email: 'rizky@demo.sch.id', role: 'siswa', school: schA, ident: '0051234570', grade: 'X', createdAt: now },
+      { id: 'u-s5', name: 'Dewi Lestari', email: 'dewi@demo.sch.id', role: 'siswa', school: schA, ident: '0051234571', grade: 'X', createdAt: now },
+      { id: 'u-s6', name: 'Fajar Nugraha', email: 'fajar@demo.sch.id', role: 'siswa', school: schB, ident: '0051234572', grade: 'XI', createdAt: now },
+      { id: 'u-s7', name: 'Kirana Ayu', email: 'kirana@demo.sch.id', role: 'siswa', school: schB, ident: '0051234573', grade: 'XI', createdAt: now }
+    ];
+
+    const schools = [
+      { id: 'sc-1', name: schA, city: 'Bandung' },
+      { id: 'sc-2', name: schB, city: 'Bandung' }
+    ];
+
+    const classes = [
+      { id: 'c1', name: 'Fisika X-A', subject: 'Fisika', teacherId: 'u-g1', school: schA, year: '2025/2026', semester: 'Ganjil', code: 'FIS10A', desc: 'Kelas Fisika untuk siswa kelas X-A. Fokus bab pengukuran, vektor, dan gerak.', createdAt: now },
+      { id: 'c2', name: 'Fisika XI-IPA 1', subject: 'Fisika', teacherId: 'u-g1', school: schA, year: '2025/2026', semester: 'Ganjil', code: 'FIS11B', desc: 'Fisika lanjutan: dinamika, fluida, dan gelombang.', createdAt: now },
+      { id: 'c3', name: 'Matematika XI-B', subject: 'Matematika', teacherId: 'u-g2', school: schB, year: '2025/2026', semester: 'Ganjil', code: 'MAT11B', desc: 'Matematika wajib kelas XI-B: barisan, limit, dan statistika.', createdAt: now }
+    ];
+
+    const members = [
+      { id: 'cm-1', classId: 'c1', studentId: 'u-s1', joinedAt: rel(-60) },
+      { id: 'cm-2', classId: 'c1', studentId: 'u-s2', joinedAt: rel(-60) },
+      { id: 'cm-3', classId: 'c1', studentId: 'u-s3', joinedAt: rel(-58) },
+      { id: 'cm-4', classId: 'c1', studentId: 'u-s4', joinedAt: rel(-58) },
+      { id: 'cm-5', classId: 'c1', studentId: 'u-s5', joinedAt: rel(-55) },
+      { id: 'cm-6', classId: 'c2', studentId: 'u-s1', joinedAt: rel(-40) },
+      { id: 'cm-7', classId: 'c2', studentId: 'u-s6', joinedAt: rel(-40) },
+      { id: 'cm-8', classId: 'c2', studentId: 'u-s7', joinedAt: rel(-39) },
+      { id: 'cm-9', classId: 'c3', studentId: 'u-s6', joinedAt: rel(-35) }
+    ];
+
+    const materials = [
+      {
+        id: 'm1', classId: 'c1', type: 'teks', chapter: 'Bab 1', title: 'Besaran, Satuan, dan Pengukuran',
+        content: 'Pengukuran adalah kegiatan membandingkan besaran dengan besaran sejenis yang dipakai sebagai satuan.\n\n1. Besaran Pokok (SI): panjang (meter), massa (kilogram), waktu (sekon), suhu (kelvin), kuat arus (ampere), jumlah zat (mol), intensitas cahaya (kandela).\n\n2. Besaran Turunan: kecepatan (m/s), percepatan (m/s²), gaya (newton), energi (joule), tekanan (pascal).\n\n3. Alat Ukur: jangka sorong (0,01 cm), mikrometer sekrup (0,001 cm), neraca Ohauss (0,01 g), stopwatch (0,01 s).\n\n4. Angka Penting: semua angka bukan nol adalah angka penting. Contoh: 2,40 memiliki 3 angka penting. Pembulatan hasil operasi mengikuti angka penting paling sedikit.\n\n5. Ketelitian dan Ketepatan: ketelitian (presisi) berkaitan dengan seberapa kecil skala alat; ketepatan (akurasi) berkaitan dengan kedekatan hasil ukur terhadap nilai sebenarnya.\n\nLatihan: ukur diameter kelereng dengan jangka sorong 5 kali, hitung rata-rata dan simpangan bakunya.',
+        createdAt: rel(-50)
+      },
+      {
+        id: 'm2', classId: 'c1', type: 'link', chapter: 'Bab 1', title: 'Video pembelajaran: Angka Penting & Notasi Ilmiah',
+        url: 'https://www.youtube.com/results?search_query=angka+penting+dan+notasi+ilmiah+fisika',
+        content: 'Tonton video lalu catat 3 poin penting tentang aturan angka penting.',
+        createdAt: rel(-48)
+      },
+      {
+        id: 'm3', classId: 'c1', type: 'teks', chapter: 'Bab 2', title: 'Vektor dan Resultan',
+        content: 'Vektor adalah besaran yang memiliki nilai dan arah.\n\n1. Penjumlahan vektor: metode segitiga, jajargenjang, dan poligon.\n2. Komponen vektor: Vx = V cos θ dan Vy = V sin θ.\n3. Resultan: V = √(Vx² + Vy²), arah tan θ = Vy / Vx.\n4. Contoh: gaya 10 N pada 30° memiliki Vx = 8,66 N dan Vy = 5 N.\n\nTugas baca: kerjakan 5 soal resultan vektor pada buku paket halaman 42.',
+        createdAt: rel(-30)
+      },
+      {
+        id: 'm4', classId: 'c2', type: 'teks', chapter: 'Bab 1', title: 'Dinamika Partikel — Hukum Newton',
+        content: 'Hukum I Newton: ΣF = 0 → benda diam atau bergerak lurus beraturan.\nHukum II Newton: ΣF = m · a.\nHukum III Newton: F aksi = −F reaksi.\n\nContoh soal: benda 4 kg ditarik gaya 12 N pada lantai licin → a = 3 m/s².',
+        createdAt: rel(-25)
+      },
+      {
+        id: 'm5', classId: 'c3', type: 'teks', chapter: 'Bab 1', title: 'Barisan dan Deret Aritmetika',
+        content: 'Un = a + (n − 1)b, Sn = n/2 (2a + (n − 1)b).\nContoh: 3, 7, 11, ... suku ke-10 = 3 + 9·4 = 39.',
+        createdAt: rel(-20)
+      }
+    ];
+
+    const assignments = [
+      {
+        id: 'a1', classId: 'c1', type: 'tugas', title: 'Tugas 1 — Pengukuran & Angka Penting',
+        instructions: 'Kerjakan 10 soal pada modul Bab 1 halaman 12–14. Tulis langkah pengerjaan, bukan hanya jawaban akhir. Unggah dalam format PDF atau foto JPG/PNG.',
+        dueDate: rel(-20), attachment: '', createdAt: rel(-28)
+      },
+      {
+        id: 'a2', classId: 'c1', type: 'pr', title: 'PR — Hukum Newton dalam kehidupan sehari-hari',
+        instructions: 'Amati 3 peristiwa di sekitar rumah yang menerapkan Hukum Newton. Jelaskan gaya yang bekerja pada tiap peristiwa (minimal 150 kata).',
+        dueDate: rel(-3), attachment: '', createdAt: rel(-10)
+      },
+      {
+        id: 'a3', classId: 'c1', type: 'tugas', title: 'Kuis — Vektor & Resultan Gaya',
+        instructions: 'Kerjakan 5 soal resultan vektor. Sertakan diagram dan arah resultan.',
+        dueDate: rel(5), attachment: '', createdAt: rel(-2)
+      },
+      {
+        id: 'a4', classId: 'c1', type: 'pr', title: 'PR — Gerak Lurus (GLB & GLBB)',
+        instructions: 'Gunakan rumus s = v₀t + ½at². Kerjakan 6 soal pada lampiran.',
+        dueDate: rel(-6), attachment: '', createdAt: rel(-14)
+      },
+      {
+        id: 'a5', classId: 'c2', type: 'tugas', title: 'Tugas — Analisis Gaya pada Bidang Miring',
+        instructions: 'Hitung percepatan benda pada bidang miring 30° dengan gaya gesek 2 N.',
+        dueDate: rel(2), attachment: '', createdAt: rel(-4)
+      },
+      {
+        id: 'a6', classId: 'c3', type: 'tugas', title: 'Latihan Barisan Aritmetika',
+        instructions: 'Kerjakan 8 soal barisan aritmetika pada buku paket halaman 88.',
+        dueDate: rel(3), attachment: '', createdAt: rel(-3)
+      }
+    ];
+
+    const submissions = [
+      { id: 'sb1', assignmentId: 'a1', studentId: 'u-s1', fileName: 'tugas1_rani.pdf', fileData: '', note: 'Sudah saya kerjakan semua nomor, Pak.', submittedAt: rel(-22) + 'T19:20:00', score: 88, feedback: 'Sangat baik. Perhatikan penulisan angka penting pada nomor 7.', gradedAt: rel(-19) + 'T08:10:00' },
+      { id: 'sb2', assignmentId: 'a1', studentId: 'u-s2', fileName: 'tugas1_aditya.pdf', fileData: '', note: '', submittedAt: rel(-21) + 'T21:05:00', score: 80, feedback: 'Langkah sudah benar, satuan belum konsisten.', gradedAt: rel(-19) + 'T08:12:00' },
+      { id: 'sb3', assignmentId: 'a1', studentId: 'u-s3', fileName: 'tugas1_nabila.jpg', fileData: '', note: 'Foto tulisan tangan.', submittedAt: rel(-19) + 'T18:40:00', score: 84, feedback: 'Rapi, pertahankan.', gradedAt: rel(-18) + 'T09:00:00' },
+      { id: 'sb4', assignmentId: 'a2', studentId: 'u-s1', fileName: 'pr_newton_rani.pdf', fileData: '', note: 'Lampiran foto ada di halaman terakhir.', submittedAt: rel(-4) + 'T20:15:00', score: null, feedback: '', gradedAt: null },
+      { id: 'sb5', assignmentId: 'a2', studentId: 'u-s4', fileName: 'pr_newton_rizky.pdf', fileData: '', note: '', submittedAt: rel(-3) + 'T22:48:00', score: null, feedback: '', gradedAt: null },
+      { id: 'sb6', assignmentId: 'a4', studentId: 'u-s1', fileName: 'pr_glbb_rani.pdf', fileData: '', note: 'Maaf telat mengumpulkan, Pak.', submittedAt: rel(-2) + 'T07:30:00', score: 76, feedback: 'Jawaban benar, namun pengumpulan terlambat 4 hari.', gradedAt: rel(-1) + 'T10:00:00' },
+      { id: 'sb7', assignmentId: 'a4', studentId: 'u-s5', fileName: 'pr_glbb_dewi.pdf', fileData: '', note: '', submittedAt: rel(-6) + 'T16:00:00', score: 90, feedback: 'Lengkap dan sistematis.', gradedAt: rel(-5) + 'T08:30:00' }
+    ];
+
+    const sessions = [
+      { id: 'at1', classId: 'c1', meeting: 1, date: rel(-35), topic: 'Kontrak belajar & besaran pokok', records: { 'u-s1': 'hadir', 'u-s2': 'hadir', 'u-s3': 'hadir', 'u-s4': 'izin', 'u-s5': 'hadir' } },
+      { id: 'at2', classId: 'c1', meeting: 2, date: rel(-28), topic: 'Alat ukur & ketelitian', records: { 'u-s1': 'hadir', 'u-s2': 'hadir', 'u-s3': 'sakit', 'u-s4': 'hadir', 'u-s5': 'hadir' } },
+      { id: 'at3', classId: 'c1', meeting: 3, date: rel(-21), topic: 'Angka penting', records: { 'u-s1': 'izin', 'u-s2': 'hadir', 'u-s3': 'hadir', 'u-s4': 'hadir', 'u-s5': 'hadir' } },
+      { id: 'at4', classId: 'c1', meeting: 4, date: rel(-14), topic: 'Notasi ilmiah & pembulatan', records: { 'u-s1': 'hadir', 'u-s2': 'alfa', 'u-s3': 'hadir', 'u-s4': 'hadir', 'u-s5': 'hadir' } },
+      { id: 'at5', classId: 'c1', meeting: 5, date: rel(-7), topic: 'Vektor: komponen & resultan', records: { 'u-s1': 'sakit', 'u-s2': 'hadir', 'u-s3': 'hadir', 'u-s4': 'hadir', 'u-s5': 'izin' } },
+      { id: 'at6', classId: 'c1', meeting: 6, date: rel(-2), topic: 'Latihan resultan vektor', records: { 'u-s1': 'hadir', 'u-s2': 'hadir', 'u-s3': 'hadir', 'u-s4': 'hadir', 'u-s5': 'hadir' } },
+      { id: 'at7', classId: 'c2', meeting: 1, date: rel(-30), topic: 'Hukum Newton', records: { 'u-s1': 'hadir', 'u-s6': 'hadir', 'u-s7': 'hadir' } },
+      { id: 'at8', classId: 'c2', meeting: 2, date: rel(-23), topic: 'Gaya gesek', records: { 'u-s1': 'hadir', 'u-s6': 'izin', 'u-s7': 'hadir' } },
+      { id: 'at9', classId: 'c3', meeting: 1, date: rel(-20), topic: 'Barisan aritmetika', records: { 'u-s6': 'hadir' } }
+    ];
+
+    const grades = [];
+    const cur = '2025/2026 Ganjil';
+    // riwayat Rani (untuk grafik perkembangan lintas semester)
+    [{ p: '2024/2025 Ganjil', uts: 72, uas: 76 }, { p: '2024/2025 Genap', uts: 78, uas: 80 }, { p: cur, uts: 84, uas: 88 }].forEach((g) => {
+      grades.push({ id: uid('gr'), studentId: 'u-s1', classId: 'c1', type: 'UTS', period: g.p, score: g.uts, createdAt: now });
+      grades.push({ id: uid('gr'), studentId: 'u-s1', classId: 'c1', type: 'UAS', period: g.p, score: g.uas, createdAt: now });
+    });
+    // nilai UTS/UAS siswa lain pada periode aktif c1
+    [['u-s2', 74, 80], ['u-s3', 82, 85], ['u-s4', 68, 72], ['u-s5', 90, 92]].forEach((row) => {
+      grades.push({ id: uid('gr'), studentId: row[0], classId: 'c1', type: 'UTS', period: cur, score: row[1], createdAt: now });
+      grades.push({ id: uid('gr'), studentId: row[0], classId: 'c1', type: 'UAS', period: cur, score: row[2], createdAt: now });
+    });
+    // nilai c2 untuk Rani
+    grades.push({ id: uid('gr'), studentId: 'u-s1', classId: 'c2', type: 'UTS', period: cur, score: 81, createdAt: now });
+    grades.push({ id: uid('gr'), studentId: 'u-s1', classId: 'c2', type: 'UAS', period: cur, score: 86, createdAt: now });
+
+    return { version: 1, schools, users, classes, members, materials, assignments, submissions, sessions, grades };
+  }
+
+  /* ---------------------------------------------------------------- state */
+  let db = Store.load() || seed();
+  // Bersihkan password plaintext yang mungkin tersisa dari versi demo sebelumnya.
+  db.users.forEach((user) => { if (Object.prototype.hasOwnProperty.call(user, 'password')) delete user.password; });
+  Store.save(db);
+  // Sesi akun dikelola Supabase Auth, bukan localStorage aplikasi.
+  let session = null;
+  let authReady = false;
+  let authPending = false;
+  let authPendingMessage = '';
+
+  const state = {
+    view: 'dashboard',
+    classId: null,
+    classTab: 'materi',
+    selClass: null,
+    authMode: 'login',
+    authRole: 'guru',
+    guestGuide: false,
+    query: ''
+  };
+
+  const me = () => (session ? db.users.find((u) => u.id === session.userId) || null : null);
+  const save = () => Store.save(db);
+  const setSession = (userId) => { session = { userId: userId }; };
+  const clearSession = () => { session = null; authPending = false; authPendingMessage = ''; };
+
+  function makeSchoolSlug(name) {
+    const base = String(name || 'sekolah').toLowerCase()
+      .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 42) || 'sekolah';
+    return base + '-' + Math.random().toString(36).slice(2, 7);
+  }
+
+  async function syncSupabaseUser(authUser) {
+    if (!authUser || !authUser.id) {
+      clearSession();
+      authReady = true;
+      render();
+      return;
+    }
+
+    setSession(authUser.id);
+    const meta = authUser.user_metadata || {};
+    const { data: profile, error: profileError } = await supabaseClient
+      .from('profiles').select('id, full_name, email').eq('id', authUser.id).maybeSingle();
+    if (profileError) throw profileError;
+
+    let { data: memberships, error: membershipError } = await supabaseClient
+      .from('school_memberships')
+      .select('id, school_id, role, status, schools(name)')
+      .eq('user_id', authUser.id)
+      .eq('status', 'active');
+    if (membershipError) throw membershipError;
+    memberships = memberships || [];
+
+    // Akun guru yang baru dikonfirmasi email membuat sekolahnya saat login pertama.
+    if (!memberships.length && meta.account_role === 'guru' && meta.school_name) {
+      const { error: createError } = await supabaseClient.rpc('create_school', {
+        p_name: meta.school_name,
+        p_slug: makeSchoolSlug(meta.school_name)
+      });
+      if (createError) throw createError;
+      const result = await supabaseClient
+        .from('school_memberships')
+        .select('id, school_id, role, status, schools(name)')
+        .eq('user_id', authUser.id)
+        .eq('status', 'active');
+      if (result.error) throw result.error;
+      memberships = result.data || [];
+    }
+
+    const membership = memberships[0] || null;
+    const role = membership
+      ? (membership.role === 'student' ? 'siswa' : 'guru')
+      : (meta.account_role === 'siswa' ? 'siswa' : 'guru');
+    const schoolName = membership && membership.schools
+      ? membership.schools.name
+      : (meta.school_name || 'Menunggu persetujuan sekolah');
+    const appUser = {
+      id: authUser.id,
+      name: (profile && profile.full_name) || meta.full_name || authUser.email || 'Pengguna',
+      email: authUser.email || '',
+      role: role,
+      school: schoolName,
+      schoolId: membership ? membership.school_id : null,
+      membershipId: membership ? membership.id : null,
+      ident: meta.ident || '',
+      createdAt: authUser.created_at || new Date().toISOString()
+    };
+
+    const existingIndex = db.users.findIndex((u) => u.id === authUser.id);
+    if (existingIndex >= 0) db.users[existingIndex] = Object.assign({}, db.users[existingIndex], appUser);
+    else db.users.push(appUser);
+    save();
+
+    authPending = !membership;
+    authPendingMessage = role === 'siswa'
+      ? 'Akun berhasil dibuat, tetapi belum menjadi anggota sekolah. Minta guru atau admin sekolah menyetujui/menambahkan akun ini sebagai siswa.'
+      : 'Akun belum memiliki keanggotaan sekolah. Periksa nama sekolah pada pendaftaran atau hubungi administrator.';
+    authReady = true;
+    render();
+  }
+
+  async function restoreSupabaseSession() {
+    try {
+      const { data, error } = await supabaseClient.auth.getSession();
+      if (error) throw error;
+      if (data && data.session) await syncSupabaseUser(data.session.user);
+      else {
+        clearSession();
+        authReady = true;
+        render();
+      }
+    } catch (error) {
+      console.error('Gagal memulihkan sesi Supabase:', error);
+      clearSession();
+      authReady = true;
+      render();
+      toast('Tidak dapat memuat sesi akun. Periksa koneksi dan konfigurasi Supabase.', 'error');
+    }
+  }
+
+  /* ----------------------------------------------------------- accessors */
+  const classesOf = (user) => (user.role === 'guru'
+    ? db.classes.filter((c) => c.teacherId === user.id)
+    : db.classes.filter((c) => db.members.some((m) => m.classId === c.id && m.studentId === user.id)));
+  const getClass = (id) => db.classes.find((c) => c.id === id);
+  const teacherOf = (cls) => db.users.find((u) => u.id === cls.teacherId);
+  const studentsOf = (cid) => {
+    const ids = db.members.filter((m) => m.classId === cid).map((m) => m.studentId);
+    return db.users.filter((u) => ids.indexOf(u.id) >= 0);
+  };
+  const materialsOf = (cid) => db.materials.filter((m) => m.classId === cid).sort((a, b) => {
+    const na = parseInt(String(a.chapter || '').replace(/\D/g, ''), 10) || 0;
+    const nb = parseInt(String(b.chapter || '').replace(/\D/g, ''), 10) || 0;
+    if (na !== nb) return na - nb;
+    return a.createdAt < b.createdAt ? -1 : 1;
+  });
+  const assignmentsOf = (cid) => db.assignments.filter((a) => a.classId === cid).sort((a, b) => (a.dueDate < b.dueDate ? -1 : 1));
+  const sessionsOf = (cid) => db.sessions.filter((s) => s.classId === cid).sort((a, b) => (a.date < b.date ? 1 : -1));
+  const submissionOf = (aid, sid) => db.submissions.find((s) => s.assignmentId === aid && s.studentId === sid);
+  const subsOf = (aid) => db.submissions.filter((s) => s.assignmentId === aid);
+  const gradesOf = (sid) => db.grades.filter((g) => g.studentId === sid);
+  const gradeOf = (sid, cid, type, period) => db.grades.find((g) => g.studentId === sid && g.classId === cid && g.type === type && g.period === period);
+
+  function statusOf(asg, studentId) {
+    const sub = submissionOf(asg.id, studentId);
+    if (sub) {
+      if (sub.score !== null && sub.score !== undefined) return { key: 'graded', label: 'Sudah Dinilai', tone: 'ok', sub };
+      const late = sub.submittedAt.slice(0, 10) > asg.dueDate;
+      return { key: 'submitted', label: late ? 'Terkumpul (Terlambat)' : 'Terkumpul', tone: late ? 'warn' : 'info', sub };
+    }
+    if (dayDiff(asg.dueDate) < 0) return { key: 'missing', label: 'Belum Dikerjakan', tone: 'danger', sub: null };
+    return { key: 'todo', label: 'Belum Dikerjakan', tone: 'gray', sub: null };
+  }
+
+  function attendanceSummary(cid, sid) {
+    const ss = db.sessions.filter((s) => s.classId === cid);
+    const counts = { hadir: 0, izin: 0, sakit: 0, alfa: 0, total: ss.length };
+    ss.forEach((s) => { const st = (s.records || {})[sid]; if (st && counts[st] !== undefined) counts[st]++; });
+    return counts;
+  }
+  const pct = (part, total) => (total ? Math.round((part / total) * 100) : 0);
+
+  function classAverage(cid) {
+    const subs = db.submissions.filter((s) => {
+      const a = db.assignments.find((x) => x.id === s.assignmentId);
+      return a && a.classId === cid && s.score !== null && s.score !== undefined;
+    });
+    return subs.length ? round(avg(subs.map((s) => s.score)), 1) : 0;
+  }
+
+  /* ---------------------------------------------------------------- toast */
+  let toastTimer = null;
+  function toast(msg, kind) {
+    const box = $('#toast');
+    if (!box) return;
+    const el = document.createElement('div');
+    el.className = 'toast ' + (kind || '');
+    el.innerHTML = (kind === 'ok' ? icon('check', 'sm') : kind === 'error' ? icon('x', 'sm') : icon('bell', 'sm')) + '<span>' + esc(msg) + '</span>';
+    box.appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .25s'; setTimeout(() => el.remove(), 260); }, 3200);
+  }
+
+  /* ---------------------------------------------------------------- modal */
+  function openModal(html, opts) {
+    const o = opts || {};
+    $('#modal-root').innerHTML =
+      '<div class="modal-backdrop" data-act="close-modal"><div class="modal ' + (o.wide ? 'wide' : '') + '" role="dialog" aria-modal="true">' + html + '</div></div>';
+    document.body.classList.add('no-scroll');
+    const first = $('#modal-root input,#modal-root select,#modal-root textarea');
+    if (first && window.innerWidth > 720) setTimeout(() => first.focus(), 60);
+  }
+  function closeModal() {
+    $('#modal-root').innerHTML = '';
+    document.body.classList.remove('no-scroll');
+  }
+  function modalHead(title, sub) {
+    return '<div class="modal-head"><div><h3>' + esc(title) + '</h3>' + (sub ? '<div class="mh-sub">' + esc(sub) + '</div>' : '') +
+      '</div><button class="icon-btn sm mh-close" data-act="close-modal" aria-label="Tutup">' + icon('x', 'sm') + '</button></div>';
+  }
+
+  /* ----------------------------------------------------------- auth page */
+  function authPage() {
+    const role = state.authRole;
+    const head = '<div class="brand"><div class="logo">' + icon('cap', 'lg') + '</div><div><div class="name">KelasKu</div><div class="sub">Learning Management System</div></div></div>';
+    const segmented =
+      '<div class="segmented" role="tablist">' +
+      '<button type="button" class="' + (role === 'guru' ? 'on' : '') + '" data-act="auth-role" data-role="guru">' + icon('users', 'sm') + 'Guru</button>' +
+      '<button type="button" class="' + (role === 'siswa' ? 'on' : '') + '" data-act="auth-role" data-role="siswa">' + icon('cap', 'sm') + 'Siswa</button>' +
+      '</div>';
+
+    const loginForm =
+      '<form data-form="login" novalidate>' +
+      '<label class="field"><span>Email</span>' +
+      '<input class="input" name="email" type="text" placeholder="' + 'nama@email.com' + '" autocomplete="username" required></label>' +
+      '<label class="field"><span>Password</span>' +
+      '<input class="input" name="password" type="password" placeholder="••••••••" autocomplete="current-password" required></label>' +
+      '<button class="btn primary block" type="submit">Masuk sebagai ' + (role === 'guru' ? 'Guru' : 'Siswa') + ' ' + icon('arrow', 'sm') + '</button>' +
+      '</form>';
+
+    const registerForm =
+      '<form data-form="register" novalidate>' +
+      '<div class="role-cards">' +
+      '<label class="role-card"><input type="radio" name="role" value="guru"' + (role === 'guru' ? ' checked' : '') + '>' +
+      '<div class="rc-top">' + icon('users', 'sm') + 'Daftar sebagai Guru</div><div class="rc-sub">Buat kelas, materi, tugas &amp; nilai</div></label>' +
+      '<label class="role-card"><input type="radio" name="role" value="siswa"' + (role === 'siswa' ? ' checked' : '') + '>' +
+      '<div class="rc-top">' + icon('cap', 'sm') + 'Daftar sebagai Siswa</div><div class="rc-sub">Gabung kelas dengan kode unik</div></label>' +
+      '</div>' +
+      '<label class="field"><span>Nama lengkap</span><input class="input" name="name" placeholder="cth. Rani Puspita" required></label>' +
+      '<label class="field"><span>Email</span><input class="input" name="email" type="email" placeholder="nama@email.com" required></label>' +
+      '<label class="field"><span>NISN / NIP <span class="hint">(opsional)</span></span><input class="input" name="ident" inputmode="numeric" placeholder="0051234567"></label>' +
+      '<label class="field"><span>Nama sekolah / instansi ' + (role === 'guru' ? '' : '<span class="hint">(opsional; siswa bergabung dengan kode kelas)</span>') + '</span><input class="input" name="school" list="school-list" placeholder="cth. SMA Negeri 1 Bandung" ' + (role === 'guru' ? 'required' : '') + '>' +
+      '<datalist id="school-list">' + db.schools.map((s) => '<option value="' + esc(s.name) + '">').join('') + '</datalist></label>' +
+      '<div class="row">' +
+      '<label class="field"><span>Password</span><input class="input" name="password" type="password" placeholder="min. 6 karakter" minlength="6" required></label>' +
+      '<label class="field"><span>Ulangi password</span><input class="input" name="password2" type="password" placeholder="ulangi password" required></label>' +
+      '</div>' +
+      '<button class="btn primary block" type="submit">Buat akun ' + (role === 'guru' ? 'guru' : 'siswa') + '</button>' +
+      '</form>';
+
+    return '<div class="auth">' +
+      '<aside class="auth-hero">' +
+      '<div class="hero-badge">' + icon('shield', 'sm') + ' Multi-sekolah · Gratis · Tanpa instalasi</div>' +
+      '<h1>Satu ruang belajar untuk <em>guru</em> dan <em>siswa</em>.</h1>' +
+      '<p class="lead">Kelola kelas, bagikan materi, terima tugas, catat absensi, dan pantau nilai dalam satu dashboard yang ringan—dibuka dari HP maupun laptop.</p>' +
+      '<ul class="hero-list">' +
+      '<li><span class="tick">' + icon('check', 'sm') + '</span><span>Setiap kelas punya <b>kode unik</b>, siswa tidak akan salah masuk kelas.</span></li>' +
+      '<li><span class="tick">' + icon('check', 'sm') + '</span><span>Materi per bab, tugas &amp; PR dengan tenggat waktu yang jelas.</span></li>' +
+      '<li><span class="tick">' + icon('check', 'sm') + '</span><span>Rekap absensi otomatis dan grafik perkembangan nilai per semester.</span></li>' +
+      '</ul>' +
+      '<div class="hero-preview">' +
+      '<div class="hp-row"><span>Kehadiran kelas · Fisika X-A</span><b>86%</b></div>' +
+      '<div class="hp-bar"><i style="width:86%"></i></div>' +
+      '<div class="hp-grid">' +
+      '<div class="hp-cell"><b>6</b><span>Pertemuan</span></div>' +
+      '<div class="hp-cell"><b>5</b><span>Siswa</span></div>' +
+      '<div class="hp-cell"><b>84,6</b><span>Rata nilai</span></div>' +
+      '</div></div>' +
+      '</aside>' +
+      '<main class="auth-main"><div style="width:100%;max-width:420px">' +
+      head +
+      '<h2>' + (state.authMode === 'login' ? 'Masuk ke akunmu' : 'Buat akun baru') + '</h2>' +
+      '<p class="muted">' + (state.authMode === 'login'
+        ? 'Pilih peran, lalu masuk. Kamu akan diarahkan ke dashboard sesuai peran.'
+        : 'Cukup 5 kolom. Akun langsung aktif dan bisa dipakai di perangkat mana pun.') + '</p>' +
+      segmented +
+      (state.authMode === 'login' ? loginForm : registerForm) +
+      '<div class="auth-alt">' + (state.authMode === 'login'
+        ? 'Belum punya akun? <a href="#" data-act="auth-mode" data-mode="register">Daftar sekarang</a>'
+        : 'Sudah punya akun? <a href="#" data-act="auth-mode" data-mode="login">Masuk di sini</a>') + '</div>' +
+      (state.authMode === 'login'
+        ? '<div class="callout info" style="margin-top:14px">Masuk menggunakan email dan password akun Supabase. Akun demo lokal tidak digunakan pada mode online.</div>' : '') +
+      '<p class="auth-foot">Data demo tersimpan di browser ini · <a href="#" data-act="guest-guide">Panduan publikasi gratis</a></p>' +
+      '</div></main></div>';
+  }
+
+  /* ------------------------------------------------------------- app shell */
+  const NAV = {
+    guru: [['dashboard', 'Beranda', 'grid'], ['classes', 'Kelas', 'book'], ['assignments', 'Tugas & PR', 'clipboard'], ['attendance', 'Absensi', 'check'], ['grades', 'Nilai', 'chart']],
+    siswa: [['dashboard', 'Beranda', 'grid'], ['classes', 'Kelas', 'book'], ['assignments', 'Tugas & PR', 'clipboard'], ['attendance', 'Absensi', 'check'], ['progress', 'Perkembangan', 'chart']]
+  };
+  const TITLES = {
+    dashboard: ['Beranda', 'Ringkasan aktivitas belajarmu'],
+    classes: ['Kelas', 'Kelola kelas dan anggota'],
+    class: ['Detail Kelas', 'Materi, tugas, absensi, dan nilai'],
+    assignments: ['Tugas & PR', 'Pantau pekerjaan dan tenggat waktu'],
+    attendance: ['Absensi', 'Kehadiran per pertemuan'],
+    grades: ['Nilai', 'Input dan rekap nilai siswa'],
+    progress: ['Perkembangan Akademik', 'Transkrip dan tren nilai antar semester'],
+    guide: ['Panduan Publikasi', 'Dari file HTML menjadi website online']
+  };
+
+  function navCounts(user) {
+    const out = {};
+    if (user.role === 'guru') {
+      let n = 0;
+      classesOf(user).forEach((c) => {
+        assignmentsOf(c.id).forEach((a) => { n += subsOf(a.id).filter((s) => s.score === null || s.score === undefined).length; });
+      });
+      out.assignments = n;
+    } else {
+      let n = 0;
+      classesOf(user).forEach((c) => { assignmentsOf(c.id).forEach((a) => { if (statusOf(a, user.id).key === 'todo') n++; }); });
+      out.assignments = n;
+    }
+    return out;
+  }
+
+  function appShell(user) {
+    const nav = NAV[user.role];
+    const counts = navCounts(user);
+    const active = (v) => (state.view === v || (state.view === 'class' && v === 'classes') ? 'active' : '');
+    const navHtml = nav.map((n) =>
+      '<button class="nav-item ' + active(n[0]) + '" data-act="go" data-view="' + n[0] + '">' + icon(n[2]) + '<span>' + n[1] + '</span>' +
+      (counts[n[0]] ? '<span class="count">' + counts[n[0]] + '</span>' : '') + '</button>').join('');
+
+    const tabHtml = nav.map((n) =>
+      '<button class="' + active(n[0]) + '" data-act="go" data-view="' + n[0] + '">' + icon(n[2]) + '<span>' + n[1].split(' ')[0] + '</span></button>').join('');
+
+    const t = TITLES[state.view] || TITLES.dashboard;
+    const headTitle = state.view === 'class' && getClass(state.classId) ? getClass(state.classId).name : t[0];
+
+    return '<div class="shell">' +
+      '<aside class="sidebar">' +
+      '<div class="brand"><div class="logo">' + icon('cap', 'lg') + '</div><div><div class="name">KelasKu</div><div class="sub">' + (user.role === 'guru' ? 'Ruang Guru' : 'Ruang Siswa') + '</div></div></div>' +
+      '<nav class="nav"><div class="nav-label">Menu utama</div>' + navHtml + '</nav>' +
+      '<div class="side-foot">' +
+      '<button class="nav-item ' + (state.view === 'guide' ? 'active' : '') + '" data-act="go" data-view="guide">' + icon('rocket') + '<span>Panduan publikasi</span></button>' +
+      '<div class="user-chip"><div class="avatar">' + initials(user.name) + '</div>' +
+      '<div style="min-width:0"><div class="uc-name">' + esc(user.name) + '</div><div class="uc-role">' + esc(user.role === 'guru' ? 'Guru · ' + user.school : 'Siswa · ' + user.school) + '</div></div>' +
+      '<button class="icon-btn sm" style="margin-left:auto" data-act="logout" title="Keluar" aria-label="Keluar">' + icon('logout', 'sm') + '</button></div>' +
+      '</div></aside>' +
+      '<div class="main">' +
+      '<header class="topbar"><div><h1>' + esc(headTitle) + '</h1><div class="tb-sub">' + esc(t[1]) + '</div></div>' +
+      '<div class="tb-actions">' +
+      '<span class="badge ' + (user.role === 'guru' ? 'brand' : 'info') + '">' + (user.role === 'guru' ? 'Guru' : 'Siswa') + '</span>' +
+      '<button class="icon-btn" data-act="go" data-view="guide" title="Panduan publikasi">' + icon('help', 'sm') + '</button>' +
+      '<button class="icon-btn tb-logout" data-act="logout" title="Keluar" aria-label="Keluar dari akun">' + icon('logout', 'sm') + '</button>' +
+      '<div class="avatar" title="' + esc(user.name) + '">' + initials(user.name) + '</div>' +
+      '</div></header>' +
+      '<div class="content">' + viewContent(user) + '</div>' +
+      '</div>' +
+      '<nav class="tabbar">' + tabHtml + '</nav>' +
+      '</div>';
+  }
+
+  function viewContent(user) {
+    if (state.view === 'guide') return viewGuide(user);
+    if (state.view === 'class') return viewClassDetail(user, state.classId);
+    if (user.role === 'guru') {
+      if (state.view === 'classes') return viewTeacherClasses(user);
+      if (state.view === 'assignments') return viewTeacherAssignments(user);
+      if (state.view === 'attendance') return viewTeacherAttendance(user);
+      if (state.view === 'grades') return viewTeacherGrades(user);
+      return viewTeacherDashboard(user);
+    }
+    if (state.view === 'classes') return viewStudentClasses(user);
+    if (state.view === 'assignments') return viewStudentAssignments(user);
+    if (state.view === 'attendance') return viewStudentAttendance(user);
+    if (state.view === 'progress') return viewStudentProgress(user);
+    return viewStudentDashboard(user);
+  }
+
+  /* ------------------------------------------------------------------ bits */
+  function pageHead(title, sub, actions) {
+    return '<div class="page-head"><div><h2>' + esc(title) + '</h2><p>' + esc(sub) + '</p></div>' +
+      (actions ? '<div class="ph-actions">' + actions + '</div>' : '') + '</div>';
+  }
+  function statCard(iconName, value, label, extra, tint) {
+    return '<div class="stat ' + (tint ? 'tint' : '') + '"><div class="st-icon">' + icon(iconName) + '</div>' +
+      '<div class="st-val">' + esc(value) + '</div><div class="st-lab">' + esc(label) + '</div>' +
+      (extra ? '<div class="st-trend">' + extra + '</div>' : '') + '</div>';
+  }
+  function emptyState(iconName, title, desc) {
+    return '<div class="empty"><div class="em-icon">' + icon(iconName, 'lg') + '</div><h4>' + esc(title) + '</h4><p>' + esc(desc) + '</p></div>';
+  }
+  function codeChip(code, small) {
+    return '<span class="code-chip' + (small ? ' sm' : '') + '" data-act="copy" data-text="' + esc(code) + '" title="Salin kode kelas">' +
+      esc(code) + icon('copy', 'sm') + '</span>';
+  }
+  function fileBtn(name, data) {
+    if (!data) return '<span class="badge gray" title="Berkas contoh dari data dummy">' + icon('file', 'sm') + esc(name || 'tanpa berkas') + '</span>';
+    return '<a class="btn sm ghost" href="' + data + '" download="' + esc(name || 'berkas') + '">' + icon('download', 'sm') + esc(name || 'Unduh') + '</a>';
+  }
+  function typeBadge(type) {
+    if (type === 'pr') return '<span class="badge warn">PR</span>';
+    return '<span class="badge brand">Tugas</span>';
+  }
+  function materialIcon(type) {
+    if (type === 'video') return 'video';
+    if (type === 'link') return 'link';
+    if (type === 'file') return 'file';
+    return 'book';
+  }
+  function materialLabel(m) {
+    if (m.type === 'teks') return 'Materi teks';
+    if (m.type === 'link') return 'Tautan';
+    if (m.type === 'video') return 'Video';
+    return 'Berkas · ' + (m.fileName || '').split('.').pop().toUpperCase();
+  }
+
+  /* ------------------------------------------------------- teacher: home */
+  function viewTeacherDashboard(user) {
+    const my = classesOf(user);
+    const studentIds = {};
+    my.forEach((c) => studentsOf(c.id).forEach((s) => { studentIds[s.id] = 1; }));
+    const totalStudents = Object.keys(studentIds).length;
+    let toGrade = 0, sessionsAll = 0, hadir = 0, records = 0;
+    const pending = [];
+    my.forEach((c) => {
+      assignmentsOf(c.id).forEach((a) => {
+        subsOf(a.id).forEach((s) => {
+          if (s.score === null || s.score === undefined) { toGrade++; pending.push({ sub: s, asg: a, cls: c }); }
+        });
+      });
+      sessionsOf(c.id).forEach((s) => {
+        sessionsAll++;
+        Object.keys(s.records || {}).forEach((k) => { records++; if (s.records[k] === 'hadir') hadir++; });
+      });
+    });
+    pending.sort((a, b) => (a.sub.submittedAt < b.sub.submittedAt ? 1 : -1));
+    const attPct = pct(hadir, records);
+
+    const recent = [];
+    my.forEach((c) => assignmentsOf(c.id).forEach((a) => subsOf(a.id).forEach((s) => recent.push({ sub: s, asg: a, cls: c }))));
+    recent.sort((a, b) => (a.sub.submittedAt < b.sub.submittedAt ? 1 : -1));
+
+    const stats = '<div class="grid c4" style="margin-bottom:18px">' +
+      statCard('book', String(my.length), 'Kelas yang saya ampu', icon('users', 'sm') + totalStudents + ' siswa terdaftar', true) +
+      statCard('clipboard', String(my.reduce((n, c) => n + assignmentsOf(c.id).length, 0)), 'Tugas & PR dibuat', sessionsAll + ' sesi absensi') +
+      statCard('check', attPct + '%', 'Rata-rata kehadiran', icon('clock', 'sm') + records + ' catatan') +
+      statCard('edit', String(toGrade), 'Perlu dinilai', toGrade ? 'Menunggu umpan balik' : 'Semua sudah dinilai') +
+      '</div>';
+
+    const pendingCard = '<div class="card"><div class="card-head"><div><h3>Perlu dinilai</h3><div class="ch-sub">Pengumpulan siswa yang belum diberi nilai</div></div>' +
+      '<div class="ch-actions"><span class="badge ' + (toGrade ? 'warn' : 'ok') + '">' + toGrade + ' berkas</span></div></div>' +
+      (pending.length ? '<div class="list tight">' + pending.slice(0, 5).map((p) => {
+        const st = db.users.find((u) => u.id === p.sub.studentId) || { name: '?' };
+        return '<div class="list-row"><div class="lr-icon">' + icon('file', 'sm') + '</div>' +
+          '<div class="lr-main"><div class="lr-title">' + esc(p.sub.fileName) + '</div>' +
+          '<div class="lr-sub">' + esc(st.name) + ' · ' + esc(p.asg.title) + '</div></div>' +
+          '<div class="lr-side"><button class="btn sm soft" data-act="grade-sub" data-id="' + p.sub.id + '">Nilai</button></div></div>';
+      }).join('') + '</div>' : emptyState('check', 'Semua sudah dinilai', 'Tidak ada pengumpulan yang menunggu penilaian.')) + '</div>';
+
+    const classCardMini = '<div class="card"><div class="card-head"><div><h3>Kelas saya</h3><div class="ch-sub">Bagikan kode untuk mengundang siswa</div></div>' +
+      '<div class="ch-actions"><button class="btn sm ghost" data-act="go" data-view="classes">Semua</button></div></div>' +
+      (my.length ? '<div class="list tight">' + my.map((c) =>
+        '<div class="list-row"><div class="lr-icon">' + icon('book', 'sm') + '</div><div class="lr-main">' +
+        '<div class="lr-title">' + esc(c.name) + '</div><div class="lr-sub">' + studentsOf(c.id).length + ' siswa · ' + esc(c.year) + ' ' + esc(c.semester) + '</div></div>' +
+        '<div class="lr-side">' + codeChip(c.code, true) + '</div></div>').join('') + '</div>'
+        : emptyState('book', 'Belum ada kelas', 'Buat kelas pertama untuk mulai membagikan materi.')) + '</div>';
+
+    const activity = '<div class="card"><div class="card-head"><div><h3>Aktivitas terbaru</h3><div class="ch-sub">Pengumpulan terakhir dari siswa</div></div></div>' +
+      (recent.length ? '<div class="list tight">' + recent.slice(0, 4).map((r) => {
+        const st = db.users.find((u) => u.id === r.sub.studentId) || { name: '?' };
+        return '<div class="list-row"><div class="avatar" style="width:32px;height:32px;border-radius:9px;font-size:11px">' + initials(st.name) + '</div>' +
+          '<div class="lr-main"><div class="lr-title">' + esc(st.name) + '</div><div class="lr-sub">' + esc(r.asg.title) + ' · ' + fmtDate(r.sub.submittedAt.slice(0, 10)) + '</div></div>' +
+          '<div class="lr-side">' + (r.sub.score !== null && r.sub.score !== undefined ? '<span class="badge ok">' + r.sub.score + '</span>' : '<span class="badge warn">Baru</span>') + '</div></div>';
+      }).join('') + '</div>' : emptyState('clock', 'Belum ada aktivitas', 'Aktivitas siswa akan muncul di sini.')) + '</div>';
+
+    return pageHead('Selamat datang, ' + user.name.split(',')[0].split(' ')[0] + ' 👋', 'Kelola kelas, nilai tugas, dan pantau kehadiran siswa dalam satu tempat.',
+      '<button class="btn soft" data-act="go" data-view="attendance">' + icon('check', 'sm') + 'Absensi</button>' +
+      '<button class="btn primary" data-act="new-class">' + icon('plus', 'sm') + 'Buat kelas</button>') +
+      stats +
+      '<div class="grid side">' + pendingCard + classCardMini + '</div>' +
+      '<div class="grid side" style="margin-top:16px">' + activity +
+      '<div class="card"><div class="card-head"><div><h3>Tip mengajar</h3><div class="ch-sub">Singkat &amp; praktis</div></div></div>' +
+      '<div class="callout info" style="margin-bottom:10px"><b>Kode kelas</b> bisa dibagikan di grup WhatsApp kelas. Siswa akan melihat konfirmasi nama kelas, guru, dan sekolah sebelum bergabung.</div>' +
+      '<div class="callout ok"><b>Nilai otomatis.</b> Nilai tugas dihitung dari skor pengumpulan; UTS &amp; UAS diinput manual. Nilai akhir = 30% tugas + 35% UTS + 35% UAS.</div>' +
+      '</div></div>';
+  }
+
+  /* ---------------------------------------------------- teacher: classes */
+  function viewTeacherClasses(user) {
+    const my = classesOf(user);
+    const cards = my.map((c) => {
+      const st = studentsOf(c.id);
+      return '<div class="class-card">' +
+        '<div class="cc-top"><div class="cc-icon">' + icon('book') + '</div><div style="min-width:0">' +
+        '<h3>' + esc(c.name) + '</h3><div class="cc-meta">' + esc(c.school) + ' · ' + esc(c.year) + ' ' + esc(c.semester) + '</div></div></div>' +
+        '<div class="inline" style="gap:6px"><span class="badge gray">' + st.length + ' siswa</span>' +
+        '<span class="badge gray">' + assignmentsOf(c.id).length + ' tugas</span>' +
+        '<span class="badge ' + (classAverage(c.id) >= 80 ? 'ok' : 'info') + '">rata ' + (classAverage(c.id) || '—') + '</span></div>' +
+        '<div class="cc-foot"><span class="tiny muted">Kode:</span>' + codeChip(c.code) +
+        '<button class="btn sm soft" style="margin-left:auto" data-act="open-class" data-id="' + c.id + '">Kelola ' + icon('arrow', 'sm') + '</button></div>' +
+        '</div>';
+    }).join('');
+
+    return pageHead('Kelas saya', 'Setiap kelas punya kode unik 6 karakter. Bagikan kode agar siswa bisa bergabung.',
+      '<button class="btn primary" data-act="new-class">' + icon('plus', 'sm') + 'Buat kelas baru</button>') +
+      (my.length ? '<div class="grid c3">' + cards + '</div>' :
+        '<div class="card">' + emptyState('book', 'Belum ada kelas', 'Klik "Buat kelas baru" untuk membuat kelas pertamamu, lalu bagikan kode ke siswa.') + '</div>');
+  }
+
+  /* ------------------------------------------------- teacher: class detail */
+  function viewClassDetail(user, cid) {
+    const cls = getClass(cid);
+    if (!cls) return '<div class="card">' + emptyState('book', 'Kelas tidak ditemukan', 'Kelas mungkin sudah dihapus.') + '</div>';
+    const isTeacher = user.role === 'guru' && cls.teacherId === user.id;
+    const teacher = teacherOf(cls);
+    const members = studentsOf(cls.id);
+    const tabs = [['materi', 'Materi', 'folder'], ['tugas', 'Tugas & PR', 'clipboard'], ['absensi', 'Absensi', 'check']];
+    tabs.push(['nilai', 'Nilai', 'chart']);
+    if (isTeacher) tabs.push(['anggota', 'Anggota', 'users']);
+
+    const head = '<div class="card" style="margin-bottom:18px">' +
+      '<div class="inline" style="align-items:flex-start">' +
+      '<div class="avatar lg" style="background:linear-gradient(135deg,#6366f1,#a855f7)">' + icon('book', 'lg') + '</div>' +
+      '<div style="min-width:0"><h2 style="font-size:20px">' + esc(cls.name) + '</h2>' +
+      '<div class="tiny muted" style="margin-top:3px">' + esc(teacher ? teacher.name : '—') + ' · ' + esc(cls.school) + ' · ' + esc(cls.year) + ' ' + esc(cls.semester) + '</div>' +
+      (cls.desc ? '<p class="small muted" style="margin-top:6px;max-width:60ch">' + esc(cls.desc) + '</p>' : '') +
+      '</div>' +
+      '<div style="margin-left:auto" class="inline">' +
+      (isTeacher ? '<span class="tiny muted">Kode kelas</span>' + codeChip(cls.code) + '<span class="badge gray">' + members.length + ' siswa</span>' :
+        '<span class="badge info">' + members.length + ' teman sekelas</span>') +
+      '</div></div>' +
+      (isTeacher ? '<div class="divider"></div><div class="inline"><button class="btn sm ghost" data-act="back" >' + icon('arrow', 'sm') + 'Kembali</button>' +
+        '<button class="btn sm ghost" data-act="edit-class" data-id="' + cls.id + '">' + icon('edit', 'sm') + 'Edit kelas</button>' +
+        '<button class="btn sm danger" style="margin-left:auto" data-act="del-class" data-id="' + cls.id + '">' + icon('trash', 'sm') + 'Hapus kelas</button></div>' : '') +
+      '</div>';
+
+    const tabBar = '<div class="tabs">' + tabs.map((t) =>
+      '<button class="tab ' + (state.classTab === t[0] ? 'active' : '') + '" data-act="class-tab" data-tab="' + t[0] + '">' + icon(t[2], 'sm') + t[1] + '</button>').join('') + '</div>';
+
+    let body = '';
+    if (state.classTab === 'materi') body = clsMaterialTab(user, cls, isTeacher);
+    else if (state.classTab === 'tugas') body = clsAssignmentTab(user, cls, isTeacher);
+    else if (state.classTab === 'absensi') body = clsAttendanceTab(user, cls, isTeacher);
+    else if (state.classTab === 'nilai') body = clsGradeTab(user, cls, isTeacher);
+    else body = clsMemberTab(user, cls);
+
+    return head + tabBar + body;
+  }
+
+  function clsMaterialTab(user, cls, isTeacher) {
+    const list = materialsOf(cls.id);
+    const rows = list.map((m) =>
+      '<div class="list-row"><div class="lr-icon">' + icon(materialIcon(m.type), 'sm') + '</div>' +
+      '<div class="lr-main"><div class="lr-title">' + esc(m.chapter) + ' · ' + esc(m.title) + '</div>' +
+      '<div class="lr-sub">' + esc(materialLabel(m)) + ' · diunggah ' + fmtDate(m.createdAt.slice(0, 10)) + '</div></div>' +
+      '<div class="lr-side">' +
+      '<button class="btn sm soft" data-act="read-material" data-id="' + m.id + '">' + (m.type === 'teks' ? 'Baca' : m.type === 'file' ? 'Buka' : 'Buka tautan') + '</button>' +
+      (m.type === 'file' && m.fileData ? '<a class="icon-btn sm" href="' + m.fileData + '" download="' + esc(m.fileName || 'materi') + '" title="Unduh berkas">' + icon('download', 'sm') + '</a>' : '') +
+      (isTeacher ? '<button class="icon-btn sm" data-act="edit-material" data-id="' + m.id + '" title="Edit materi">' + icon('edit', 'sm') + '</button>' : '') +
+      (isTeacher ? '<button class="icon-btn sm" data-act="del-material" data-id="' + m.id + '" title="Hapus">' + icon('trash', 'sm') + '</button>' : '') +
+      '</div></div>').join('');
+
+    return '<div class="card"><div class="card-head"><div><h3>Buku &amp; materi pelajaran</h3><div class="ch-sub">' + list.length + ' materi tersusun per bab/pertemuan</div></div>' +
+      (isTeacher ? '<div class="ch-actions"><button class="btn sm primary" data-act="new-material" data-cid="' + cls.id + '">' + icon('plus', 'sm') + 'Tambah materi</button></div>' : '') +
+      '</div>' +
+      (list.length ? '<div class="list tight">' + rows + '</div>'
+        : emptyState('folder', 'Belum ada materi', isTeacher ? 'Unggah modul, PDF, atau tautan video untuk siswa.' : 'Guru belum mengunggah materi di kelas ini.')) + '</div>';
+  }
+
+  function clsAssignmentTab(user, cls, isTeacher) {
+    const list = assignmentsOf(cls.id);
+    if (!list.length) {
+      return '<div class="card">' + emptyState('clipboard', 'Belum ada tugas', isTeacher ? 'Buat tugas atau PR pertama untuk kelas ini.' : 'Belum ada tugas dari guru.') +
+        (isTeacher ? '<div style="text-align:center"><button class="btn primary" data-act="new-assignment" data-cid="' + cls.id + '">' + icon('plus', 'sm') + 'Buat tugas</button></div>' : '') + '</div>';
+    }
+    if (isTeacher) {
+      const rows = list.map((a) => {
+        const subs = subsOf(a.id);
+        const total = studentsOf(cls.id).length;
+        const ungraded = subs.filter((s) => s.score === null || s.score === undefined).length;
+        const late = subs.filter((s) => s.submittedAt.slice(0, 10) > a.dueDate).length;
+        const passed = dayDiff(a.dueDate) < 0;
+        return '<div class="list-row"><div class="lr-icon">' + icon('clipboard', 'sm') + '</div>' +
+          '<div class="lr-main"><div class="lr-title">' + esc(a.title) + '</div>' +
+          '<div class="lr-sub">' + typeBadge(a.type).replace('badge', 'badge') + ' <span style="margin:0 4px">·</span> Tenggat ' + fmtDate(a.dueDate) +
+          (passed ? ' <span class="badge danger" style="margin-left:6px">Lewat</span>' : ' <span class="badge gray" style="margin-left:6px">' + dayDiff(a.dueDate) + ' hari lagi</span>') + '</div></div>' +
+          '<div class="lr-side"><span class="badge ' + (subs.length ? 'info' : 'gray') + '">' + subs.length + '/' + total + ' terkumpul</span>' +
+          (late ? '<span class="badge warn">' + late + ' terlambat</span>' : '') +
+          (ungraded ? '<span class="badge warn">' + ungraded + ' belum dinilai</span>' : '<span class="badge ok">dinilai</span>') +
+          '<button class="btn sm soft" data-act="open-subs" data-id="' + a.id + '">Pengumpulan</button>' +
+          '<button class="icon-btn sm" data-act="del-assignment" data-id="' + a.id + '" title="Hapus">' + icon('trash', 'sm') + '</button></div></div>';
+      }).join('');
+      return '<div class="card"><div class="card-head"><div><h3>Tugas &amp; PR</h3><div class="ch-sub">Pantau pengumpulan dan beri nilai</div></div>' +
+        '<div class="ch-actions"><button class="btn sm primary" data-act="new-assignment" data-cid="' + cls.id + '">' + icon('plus', 'sm') + 'Buat tugas</button></div></div>' +
+        '<div class="list tight">' + rows + '</div></div>';
+    }
+    return '<div class="grid c2">' + list.map((a) => studentAssignmentCard(a, user)).join('') + '</div>';
+  }
+
+  function clsAttendanceTab(user, cls, isTeacher) {
+    const ss = sessionsOf(cls.id);
+    const members = studentsOf(cls.id);
+    if (!ss.length) {
+      return '<div class="card">' + emptyState('check', 'Belum ada sesi absensi', isTeacher ? 'Buka sesi absensi untuk pertemuan hari ini.' : 'Guru belum membuka sesi absensi.') +
+        (isTeacher ? '<div style="text-align:center"><button class="btn primary" data-act="new-session" data-cid="' + cls.id + '">' + icon('plus', 'sm') + 'Buka sesi absensi</button></div>' : '') + '</div>';
+    }
+
+    if (!isTeacher) {
+      const sum = attendanceSummary(cls.id, user.id);
+      return '<div class="card" style="margin-bottom:16px"><div class="card-head"><div><h3>Kehadiran saya</h3><div class="ch-sub">' + ss.length + ' pertemuan tercatat</div></div>' +
+        '<div class="ch-actions"><span class="badge ' + (pct(sum.hadir, sum.total) >= 75 ? 'ok' : 'warn') + '">' + pct(sum.hadir, sum.total) + '% hadir</span></div></div>' +
+        '<div class="metric-row"><span>Hadir ' + sum.hadir + ' · Izin ' + sum.izin + ' · Sakit ' + sum.sakit + ' · Alfa ' + sum.alfa + '</span><span class="strong">' + sum.hadir + '/' + sum.total + '</span></div>' +
+        '<div class="bar ok"><i style="width:' + pct(sum.hadir, sum.total) + '%"></i></div></div>' +
+        '<div class="card tight"><div class="list">' + ss.map((s) => {
+          const st = (s.records || {})[user.id] || '—';
+          const tone = st === 'hadir' ? 'ok' : st === 'izin' ? 'info' : st === 'sakit' ? 'warn' : 'danger';
+          return '<div class="list-row"><div class="lr-icon">' + icon('clock', 'sm') + '</div><div class="lr-main">' +
+            '<div class="lr-title">Pertemuan ' + s.meeting + ' · ' + esc(s.topic) + '</div><div class="lr-sub">' + fmtDay(s.date) + '</div></div>' +
+            '<div class="lr-side"><span class="badge ' + tone + '">' + st.toUpperCase() + '</span></div></div>';
+        }).join('') + '</div></div>';
+    }
+
+    const rows = members.map((st) => {
+      const sum = attendanceSummary(cls.id, st.id);
+      const p = pct(sum.hadir, sum.total);
+      return '<tr><td><div class="cell-user"><div class="avatar">' + initials(st.name) + '</div><div><div class="cu-name">' + esc(st.name) + '</div>' +
+        '<div class="cu-sub">' + esc(st.ident || st.email) + '</div></div></div></td>' +
+        '<td class="num">' + sum.hadir + '</td><td class="num">' + sum.izin + '</td><td class="num">' + sum.sakit + '</td><td class="num">' + sum.alfa + '</td>' +
+        '<td style="min-width:140px"><div class="metric-row"><span class="tiny muted">' + p + '%</span></div><div class="bar ' + (p >= 75 ? 'ok' : p >= 50 ? 'warn' : 'danger') + '"><i style="width:' + p + '%"></i></div></td></tr>';
+    }).join('');
+
+    return '<div class="card" style="margin-bottom:16px"><div class="card-head"><div><h3>Sesi absensi</h3><div class="ch-sub">' + ss.length + ' pertemuan</div></div>' +
+      '<div class="ch-actions"><button class="btn sm primary" data-act="new-session" data-cid="' + cls.id + '">' + icon('plus', 'sm') + 'Buka sesi</button></div></div>' +
+      '<div class="list tight">' + ss.map((s) => {
+        const recs = s.records || {};
+        const h = Object.keys(recs).filter((k) => recs[k] === 'hadir').length;
+        const filled = Object.keys(recs).length;
+        return '<div class="list-row"><div class="lr-icon">' + icon('check', 'sm') + '</div><div class="lr-main">' +
+          '<div class="lr-title">Pertemuan ' + s.meeting + ' · ' + esc(s.topic) + '</div><div class="lr-sub">' + fmtDay(s.date) + ' · ' + filled + '/' + members.length + ' terisi</div></div>' +
+          '<div class="lr-side"><span class="badge ' + (h >= filled * 0.8 ? 'ok' : 'warn') + '">' + h + ' hadir</span>' +
+          '<button class="btn sm soft" data-act="fill-attendance" data-id="' + s.id + '">Isi / verifikasi</button></div></div>';
+      }).join('') + '</div></div>' +
+      '<div class="card"><div class="card-head"><div><h3>Rekap kehadiran</h3><div class="ch-sub">Persentase dihitung dari seluruh sesi</div></div></div>' +
+      (members.length ? '<div class="table-wrap"><table class="tbl"><thead><tr><th>Siswa</th><th class="num">Hadir</th><th class="num">Izin</th><th class="num">Sakit</th><th class="num">Alfa</th><th>Persentase</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+        : emptyState('users', 'Belum ada siswa', 'Bagikan kode kelas agar siswa bergabung.')) + '</div>';
+  }
+
+  function clsGradeTab(user, cls, isTeacher) {
+    if (!isTeacher) return studentClassGrade(cls, user);
+    return '<div class="card">' + gradeEditor(cls) + '</div>';
+  }
+
+  function gradeEditor(cls) {
+    const period = cls.year + ' ' + cls.semester;
+    const members = studentsOf(cls.id);
+    if (!members.length) return emptyState('users', 'Belum ada siswa', 'Nilai bisa diisi setelah siswa bergabung.');
+    const rows = members.map((st) => {
+      const subs = db.submissions.filter((s) => s.studentId === st.id && (db.assignments.find((a) => a.id === s.assignmentId) || {}).classId === cls.id && s.score !== null && s.score !== undefined);
+      const tugas = subs.length ? round(avg(subs.map((s) => s.score)), 1) : null;
+      const uts = gradeOf(st.id, cls.id, 'UTS', period);
+      const uas = gradeOf(st.id, cls.id, 'UAS', period);
+      const u = uts ? uts.score : null, a = uas ? uas.score : null;
+      const final = tugas !== null && u !== null && a !== null ? round(tugas * 0.3 + u * 0.35 + a * 0.35, 1) : null;
+      return '<tr><td><div class="cell-user"><div class="avatar">' + initials(st.name) + '</div><div><div class="cu-name">' + esc(st.name) + '</div><div class="cu-sub">' + esc(st.ident || '-') + '</div></div></div></td>' +
+        '<td class="num">' + (tugas === null ? '—' : tugas) + '</td>' +
+        '<td class="num"><input class="input" style="width:74px;text-align:center;padding:7px" type="number" min="0" max="100" value="' + (u === null ? '' : u) + '" data-grade="UTS" data-sid="' + st.id + '" data-cid="' + cls.id + '" placeholder="—"></td>' +
+        '<td class="num"><input class="input" style="width:74px;text-align:center;padding:7px" type="number" min="0" max="100" value="' + (a === null ? '' : a) + '" data-grade="UAS" data-sid="' + st.id + '" data-cid="' + cls.id + '" placeholder="—"></td>' +
+        '<td class="num"><span class="badge ' + (final === null ? 'gray' : scoreTone(final)) + '">' + (final === null ? '—' : final) + '</span></td></tr>';
+    }).join('');
+
+    return '<div class="card-head"><div><h3>Input &amp; rekap nilai</h3><div class="ch-sub">Periode ' + esc(period) + ' · nilai akhir = 30% tugas + 35% UTS + 35% UAS</div></div>' +
+      '<div class="ch-actions"><button class="btn sm ghost" data-act="export-grades" data-cid="' + cls.id + '">' + icon('download', 'sm') + 'Ekspor CSV</button></div></div>' +
+      '<div class="table-wrap"><table class="tbl"><thead><tr><th>Siswa</th><th class="num">Rata tugas</th><th class="num">UTS</th><th class="num">UAS</th><th class="num">Nilai akhir</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<p class="tiny muted" style="margin-top:10px">Nilai UTS/UAS tersimpan otomatis saat kamu mengubah angkanya. Rata tugas diambil dari skor pengumpulan tugas/PR.</p>';
+  }
+
+  function clsMemberTab(user, cls) {
+    const members = studentsOf(cls.id);
+    if (!members.length) return '<div class="card">' + emptyState('users', 'Belum ada siswa', 'Bagikan kode ' + cls.code + ' ke siswa untuk bergabung.') + '</div>';
+    const rows = members.map((st) => {
+      const sum = attendanceSummary(cls.id, st.id);
+      const subs = db.submissions.filter((s) => s.studentId === st.id && (db.assignments.find((a) => a.id === s.assignmentId) || {}).classId === cls.id);
+      return '<tr><td><div class="cell-user"><div class="avatar">' + initials(st.name) + '</div><div><div class="cu-name">' + esc(st.name) + '</div>' +
+        '<div class="cu-sub">' + esc(st.email) + '</div></div></div></td>' +
+        '<td>' + esc(st.ident || '—') + '</td><td>' + esc(st.school) + '</td>' +
+        '<td class="num">' + subs.length + '</td><td class="num">' + pct(sum.hadir, sum.total) + '%</td>' +
+        '<td style="text-align:right"><button class="icon-btn sm" data-act="kick" data-cid="' + cls.id + '" data-sid="' + st.id + '" title="Keluarkan dari kelas">' + icon('x', 'sm') + '</button></td></tr>';
+    }).join('');
+    return '<div class="card"><div class="card-head"><div><h3>Anggota kelas</h3><div class="ch-sub">' + members.length + ' siswa · kode ' + cls.code + '</div></div>' +
+      '<div class="ch-actions">' + codeChip(cls.code) + '</div></div>' +
+      '<div class="table-wrap"><table class="tbl"><thead><tr><th>Siswa</th><th>NISN</th><th>Sekolah</th><th class="num">Tugas</th><th class="num">Kehadiran</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+  }
+
+  /* ------------------------------------------------ teacher: assignments */
+  function viewTeacherAssignments(user) {
+    const my = classesOf(user);
+    let rows = '';
+    let total = 0, ungradedAll = 0;
+    my.forEach((c) => {
+      assignmentsOf(c.id).forEach((a) => {
+        total++;
+        const subs = subsOf(a.id);
+        const ungraded = subs.filter((s) => s.score === null || s.score === undefined).length;
+        ungradedAll += ungraded;
+        rows += '<div class="list-row"><div class="lr-icon">' + icon('clipboard', 'sm') + '</div>' +
+          '<div class="lr-main"><div class="lr-title">' + esc(a.title) + '</div>' +
+          '<div class="lr-sub">' + esc(c.name) + ' · tenggat ' + fmtDate(a.dueDate) + ' · ' + subs.length + '/' + studentsOf(c.id).length + ' terkumpul</div></div>' +
+          '<div class="lr-side">' + typeBadge(a.type) + (ungraded ? '<span class="badge warn">' + ungraded + ' belum dinilai</span>' : '<span class="badge ok">selesai</span>') +
+          '<button class="btn sm soft" data-act="open-subs" data-id="' + a.id + '">Lihat</button></div></div>';
+      });
+    });
+
+    return pageHead('Tugas & PR', 'Semua tugas dari kelas yang kamu ampu, beserta status pengumpulannya.',
+      '<button class="btn primary" data-act="new-assignment" data-cid="' + (my[0] ? my[0].id : '') + '">' + icon('plus', 'sm') + 'Buat tugas / PR</button>') +
+      '<div class="grid c3" style="margin-bottom:18px">' +
+      statCard('clipboard', String(total), 'Total tugas & PR') +
+      statCard('upload', String(db.submissions.filter((s) => (db.assignments.find((a) => a.id === s.assignmentId) || {}).classId && my.some((c) => c.id === (db.assignments.find((a) => a.id === s.assignmentId) || {}).classId)).length), 'Berkas terkumpul') +
+      statCard('edit', String(ungradedAll), 'Belum dinilai', ungradedAll ? 'Perlu umpan balik' : 'Semua beres') +
+      '</div>' +
+      '<div class="card">' + (rows ? '<div class="list tight">' + rows + '</div>' : emptyState('clipboard', 'Belum ada tugas', 'Buat tugas atau PR pertama dari halaman kelas.')) + '</div>';
+  }
+
+  /* ------------------------------------------------- teacher: attendance */
+  function viewTeacherAttendance(user) {
+    const my = classesOf(user);
+    if (!my.length) return '<div class="card">' + emptyState('book', 'Belum ada kelas', 'Buat kelas dulu sebelum membuka absensi.') + '</div>';
+    const selId = state.selClass && my.some((c) => c.id === state.selClass) ? state.selClass : my[0].id;
+    state.selClass = selId;
+    const cls = getClass(selId);
+    const ss = sessionsOf(selId);
+    const members = studentsOf(selId);
+    const todaySession = ss.find((s) => s.date === todayISO());
+
+    const picker = '<label class="field" style="max-width:340px"><span>Pilih kelas</span><select class="select" data-act="pick-class">' +
+      my.map((c) => '<option value="' + c.id + '"' + (c.id === selId ? ' selected' : '') + '>' + esc(c.name) + ' · ' + esc(c.year) + ' ' + esc(c.semester) + '</option>').join('') +
+      '</select></label>';
+
+    const list = ss.map((s) => {
+      const recs = s.records || {};
+      const h = Object.keys(recs).filter((k) => recs[k] === 'hadir').length;
+      return '<div class="list-row"><div class="lr-icon">' + icon('check', 'sm') + '</div>' +
+        '<div class="lr-main"><div class="lr-title">Pertemuan ' + s.meeting + ' · ' + esc(s.topic) + '</div>' +
+        '<div class="lr-sub">' + fmtDay(s.date) + ' · ' + h + ' hadir dari ' + members.length + ' siswa</div></div>' +
+        '<div class="lr-side"><span class="badge gray">' + Object.keys(recs).length + '/' + members.length + ' terisi</span>' +
+        '<button class="btn sm soft" data-act="fill-attendance" data-id="' + s.id + '">Isi / verifikasi</button></div></div>';
+    }).join('');
+
+    return pageHead('Absensi', 'Buka sesi per pertemuan, isi kehadiran, dan lihat rekap persentase.',
+      '<button class="btn primary" data-act="new-session" data-cid="' + selId + '">' + icon('plus', 'sm') + 'Buka sesi absensi</button>') +
+      '<div class="card" style="margin-bottom:16px">' + picker +
+      '<div class="inline"><span class="badge brand">' + members.length + ' siswa</span><span class="badge gray">' + ss.length + ' sesi</span>' +
+      (todaySession ? '<span class="badge ok">Sesi hari ini sudah dibuka</span>' : '<span class="badge warn">Belum ada sesi hari ini</span>') + '</div></div>' +
+      '<div class="card">' + (list ? '<div class="list tight">' + list + '</div>' : emptyState('check', 'Belum ada sesi', 'Klik "Buka sesi absensi" untuk mencatat kehadiran pertemuan pertama.')) + '</div>';
+  }
+
+  /* ----------------------------------------------------- teacher: grades */
+  function viewTeacherGrades(user) {
+    const my = classesOf(user);
+    if (!my.length) return '<div class="card">' + emptyState('book', 'Belum ada kelas', 'Buat kelas dulu untuk menginput nilai.') + '</div>';
+    const selId = state.selClass && my.some((c) => c.id === state.selClass) ? state.selClass : my[0].id;
+    state.selClass = selId;
+    const cls = getClass(selId);
+    const picker = '<label class="field" style="max-width:340px"><span>Pilih kelas</span><select class="select" data-act="pick-class">' +
+      my.map((c) => '<option value="' + c.id + '"' + (c.id === selId ? ' selected' : '') + '>' + esc(c.name) + ' · ' + esc(c.year) + ' ' + esc(c.semester) + '</option>').join('') +
+      '</select></label>';
+    return pageHead('Nilai', 'Input nilai UTS/UAS dan lihat nilai akhir setiap siswa.') +
+      '<div class="card" style="margin-bottom:16px">' + picker + '</div>' +
+      '<div class="card">' + gradeEditor(cls) + '</div>';
+  }
+
+  /* -------------------------------------------------------- student views */
+  function viewStudentDashboard(user) {
+    const my = classesOf(user);
+    const todo = [];
+    let attH = 0, attT = 0;
+    my.forEach((c) => {
+      assignmentsOf(c.id).forEach((a) => { const st = statusOf(a, user.id); if (st.key === 'todo' || st.key === 'missing') todo.push({ a: a, c: c, st: st }); });
+      const sum = attendanceSummary(c.id, user.id);
+      attH += sum.hadir; attT += sum.total;
+    });
+    todo.sort((x, y) => (x.a.dueDate < y.a.dueDate ? -1 : 1));
+    const scores = db.submissions.filter((s) => s.studentId === user.id && s.score !== null && s.score !== undefined).map((s) => s.score);
+    const avgScore = scores.length ? round(avg(scores), 1) : 0;
+    const attPct = pct(attH, attT);
+
+    const near = todo.slice(0, 4).map((t) => {
+      const d = dayDiff(t.a.dueDate);
+      return '<div class="list-row"><div class="lr-icon">' + icon('clipboard', 'sm') + '</div>' +
+        '<div class="lr-main"><div class="lr-title">' + esc(t.a.title) + '</div>' +
+        '<div class="lr-sub">' + esc(t.c.name) + ' · ' + typeLabel(t.a.type) + '</div></div>' +
+        '<div class="lr-side">' + (d < 0 ? '<span class="badge danger">Lewat ' + Math.abs(d) + ' hari</span>' : '<span class="badge ' + (d <= 2 ? 'warn' : 'gray') + '">' + d + ' hari lagi</span>') +
+        '<button class="btn sm soft" data-act="open-assignment" data-id="' + t.a.id + '">Buka</button></div></div>';
+    }).join('');
+
+    const attBars = my.map((c) => {
+      const sum = attendanceSummary(c.id, user.id);
+      const p = pct(sum.hadir, sum.total);
+      return '<div style="margin-bottom:14px"><div class="metric-row"><span class="strong">' + esc(c.name) + '</span><span class="muted">' + sum.hadir + '/' + sum.total + ' · ' + p + '%</span></div>' +
+        '<div class="bar ' + (p >= 75 ? 'ok' : p >= 50 ? 'warn' : 'danger') + '"><i style="width:' + p + '%"></i></div></div>';
+    }).join('');
+
+    const classMini = my.map((c) =>
+      '<div class="list-row" data-act="open-class" data-id="' + c.id + '" style="cursor:pointer"><div class="lr-icon">' + icon('book', 'sm') + '</div>' +
+      '<div class="lr-main"><div class="lr-title">' + esc(c.name) + ' <span class="muted" style="font-size:12px">›</span></div>' +
+      '<div class="lr-sub">' + esc(teacherOf(c) ? teacherOf(c).name : '') + '</div></div></div>').join('');
+
+    return pageHead('Halo, ' + user.name.split(' ')[0] + ' 👋', 'Ini ringkasan kelas, tugas, dan kehadiranmu.', 
+      '<button class="btn primary" data-act="join-class">' + icon('plus', 'sm') + 'Gabung kelas</button>') +
+      '<div class="grid c4" style="margin-bottom:18px">' +
+      statCard('book', String(my.length), 'Kelas diikuti', my.length ? 'Aktif semester ini' : 'Belum gabung kelas', true) +
+      statCard('clipboard', String(todo.length), 'Tugas belum selesai', todo.length ? 'Cek tenggat terdekat' : 'Semua selesai 🎉') +
+      statCard('check', attPct + '%', 'Kehadiran total', attH + ' dari ' + attT + ' pertemuan') +
+      statCard('chart', String(avgScore || '—'), 'Rata-rata nilai tugas', scores.length + ' tugas dinilai') +
+      '</div>' +
+      '<div class="grid side">' +
+      '<div class="card"><div class="card-head"><div><h3>Tugas terdekat</h3><div class="ch-sub">Urut berdasarkan tenggat waktu</div></div>' +
+      '<div class="ch-actions"><button class="btn sm ghost" data-act="go" data-view="assignments">Semua</button></div></div>' +
+      (near || emptyState('check', 'Tidak ada tugas tertunda', 'Semua tugas sudah kamu kumpulkan. Kerja bagus!')) + '</div>' +
+      '<div class="card"><div class="card-head"><div><h3>Kehadiran per mapel</h3><div class="ch-sub">Minimal 75% untuk aman</div></div></div>' +
+      (attBars || emptyState('check', 'Belum ada data', 'Kehadiran muncul setelah guru membuka sesi absensi.')) + '</div>' +
+      '</div>' +
+      '<div class="grid side" style="margin-top:16px">' +
+      '<div class="card"><div class="card-head"><div><h3>Kelas saya</h3><div class="ch-sub">Ketuk untuk membuka materi</div></div></div>' +
+      (classMini ? '<div class="list tight">' + classMini + '</div>' : emptyState('book', 'Belum ikut kelas', 'Masukkan kode kelas dari gurumu untuk mulai belajar.')) + '</div>' +
+      '<div class="card"><div class="card-head"><div><h3>Butuh bantuan?</h3><div class="ch-sub">Alur singkat</div></div></div>' +
+      '<ol class="small" style="padding-left:18px;color:#334155;line-height:1.8;margin:0">' +
+      '<li>Minta <b>kode kelas</b> ke guru (6 karakter).</li><li>Buka menu <b>Kelas → Gabung kelas</b>, tempel kodenya.</li>' +
+      '<li>Periksa konfirmasi nama kelas &amp; guru, lalu bergabung.</li><li>Baca materi dan kumpulkan tugas sebelum tenggat.</li></ol></div>' +
+      '</div>';
+  }
+
+  const typeLabel = (t) => (t === 'pr' ? 'PR' : 'Tugas');
+
+  function viewStudentClasses(user) {
+    const my = classesOf(user);
+    const cards = my.map((c) => {
+      const t = teacherOf(c);
+      const todo = assignmentsOf(c.id).filter((a) => { const s = statusOf(a, user.id); return s.key === 'todo' || s.key === 'missing'; }).length;
+      return '<div class="class-card"><div class="cc-top"><div class="cc-icon">' + icon('book') + '</div><div style="min-width:0">' +
+        '<h3>' + esc(c.name) + '</h3><div class="cc-meta">' + esc(t ? t.name : '') + ' · ' + esc(c.school) + '</div></div></div>' +
+        '<div class="inline" style="gap:6px"><span class="badge gray">' + materialsOf(c.id).length + ' materi</span>' +
+        '<span class="badge ' + (todo ? 'warn' : 'ok') + '">' + (todo ? todo + ' tugas tertunda' : 'tugas selesai') + '</span></div>' +
+        '<div class="cc-foot"><span class="tiny muted">' + esc(c.year) + ' ' + esc(c.semester) + '</span>' +
+        '<button class="btn sm soft" style="margin-left:auto" data-act="open-class" data-id="' + c.id + '">Buka kelas ' + icon('arrow', 'sm') + '</button></div></div>';
+    }).join('');
+
+    return pageHead('Kelas saya', 'Gabung kelas baru dengan kode unik dari guru. Sebelum bergabung, kamu akan melihat konfirmasi kelas.',
+      '<button class="btn primary" data-act="join-class">' + icon('plus', 'sm') + 'Gabung kelas</button>') +
+      '<div class="callout info" style="margin-bottom:16px"><b>Kode kelas 6 karakter.</b> Contoh format: <span class="mono strong">FIS10A</span>. Kode membedakan kelas, guru, dan sekolah—jadi kamu tidak akan salah masuk kelas.</div>' +
+      (my.length ? '<div class="grid c3">' + cards + '</div>' : '<div class="card">' + emptyState('book', 'Belum mengikuti kelas', 'Klik "Gabung kelas" lalu masukkan kode dari gurumu.') + '</div>');
+  }
+
+  function viewStudentAssignments(user) {
+    const my = classesOf(user);
+    const all = [];
+    my.forEach((c) => assignmentsOf(c.id).forEach((a) => all.push({ a: a, c: c, st: statusOf(a, user.id) })));
+    const order = { missing: 0, todo: 1, submitted: 2, graded: 3 };
+    all.sort((x, y) => (order[x.st.key] - order[y.st.key]) || (x.a.dueDate < y.a.dueDate ? -1 : 1));
+    const count = (k) => all.filter((x) => x.st.key === k).length;
+
+    return pageHead('Tugas & PR', 'Kumpulkan pekerjaanmu sebelum tenggat. Status akan berubah otomatis.',
+      '<button class="btn primary" data-act="join-class">' + icon('plus', 'sm') + 'Gabung kelas</button>') +
+      '<div class="grid c4" style="margin-bottom:18px">' +
+      statCard('clock', String(count('todo')), 'Belum dikerjakan') +
+      statCard('x', String(count('missing')), 'Lewat tenggat') +
+      statCard('upload', String(count('submitted')), 'Terkumpul') +
+      statCard('check', String(count('graded')), 'Sudah dinilai') +
+      '</div>' +
+      (all.length ? '<div class="grid c2">' + all.map((x) => studentAssignmentCard(x.a, user, x.c)).join('') + '</div>'
+        : '<div class="card">' + emptyState('clipboard', 'Belum ada tugas', 'Tugas dari guru akan muncul di sini setelah kamu bergabung ke kelas.') + '</div>');
+  }
+
+  function studentAssignmentCard(a, user, cls) {
+    const c = cls || getClass(a.classId);
+    const st = statusOf(a, user.id);
+    const d = dayDiff(a.dueDate);
+    let action = '<button class="btn sm primary" data-act="submit-assignment" data-id="' + a.id + '">' + icon('upload', 'sm') + (st.key === 'missing' ? 'Kumpulkan (terlambat)' : 'Kumpulkan') + '</button>';
+    if (st.key === 'submitted') action = '<button class="btn sm soft" data-act="open-assignment" data-id="' + a.id + '">' + icon('file', 'sm') + 'Lihat pengumpulan</button>';
+    if (st.key === 'graded') action = '<button class="btn sm soft" data-act="open-assignment" data-id="' + a.id + '">' + icon('chart', 'sm') + 'Lihat nilai</button>';
+
+    return '<div class="card" style="display:flex;flex-direction:column;gap:11px">' +
+      '<div class="inline"><span class="badge ' + (a.type === 'pr' ? 'warn' : 'brand') + '">' + typeLabel(a.type) + '</span>' +
+      '<span class="badge ' + st.tone + '">' + st.label + '</span>' +
+      (st.sub && st.sub.submittedAt.slice(0, 10) > a.dueDate ? '<span class="badge danger">Terlambat</span>' : '') +
+      (st.key === 'graded' ? '<span class="badge ok" style="margin-left:auto">' + st.sub.score + '/100</span>' : '') +
+      '</div>' +
+      '<div><h3 style="font-size:15.5px">' + esc(a.title) + '</h3>' +
+      '<div class="tiny muted" style="margin-top:3px">' + esc(c ? c.name : '') + ' · tenggat ' + fmtDate(a.dueDate) + '</div></div>' +
+      '<p class="small muted" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + esc(a.instructions) + '</p>' +
+      '<div class="inline" style="margin-top:auto">' +
+      (st.key === 'todo' || st.key === 'missing'
+        ? (d < 0 ? '<span class="badge danger">' + Math.abs(d) + ' hari lewat</span>' : '<span class="badge gray">' + d + ' hari lagi</span>')
+        : (st.sub ? '<span class="tiny muted">Dikirim ' + fmtDate(st.sub.submittedAt.slice(0, 10)) + '</span>' : '')) +
+      '<span style="margin-left:auto"></span>' + action + '</div></div>';
+  }
+
+  function studentClassGrade(cls, user) {
+    const subs = db.submissions.filter((s) => s.studentId === user.id && (db.assignments.find((a) => a.id === s.assignmentId) || {}).classId === cls.id);
+    const period = cls.year + ' ' + cls.semester;
+    const uts = gradeOf(user.id, cls.id, 'UTS', period);
+    const uas = gradeOf(user.id, cls.id, 'UAS', period);
+    const scored = subs.filter((s) => s.score !== null && s.score !== undefined);
+    const tugas = scored.length ? round(avg(scored.map((s) => s.score)), 1) : null;
+    const final = tugas !== null && uts && uas ? round(tugas * 0.3 + uts.score * 0.35 + uas.score * 0.35, 1) : null;
+
+    const rows = assignmentsOf(cls.id).map((a) => {
+      const st = statusOf(a, user.id);
+      return '<tr><td><div class="cu-name">' + esc(a.title) + '</div><div class="cu-sub">' + typeLabel(a.type) + ' · ' + fmtDate(a.dueDate) + '</div></td>' +
+        '<td><span class="badge ' + st.tone + '">' + st.label + '</span></td>' +
+        '<td class="num">' + (st.sub && st.sub.score !== null && st.sub.score !== undefined ? '<b>' + st.sub.score + '</b>' : '—') + '</td></tr>';
+    }).join('');
+
+    return '<div class="grid c4" style="margin-bottom:16px">' +
+      statCard('clipboard', tugas === null ? '—' : String(tugas), 'Rata-rata tugas') +
+      statCard('file', uts ? String(uts.score) : '—', 'Nilai UTS') +
+      statCard('file', uas ? String(uas.score) : '—', 'Nilai UAS') +
+      statCard('chart', final === null ? '—' : String(final), 'Nilai akhir', final === null ? 'Lengkapi komponen nilai' : 'Predikat ' + predikat(final), true) +
+      '</div>' +
+      '<div class="card"><div class="card-head"><div><h3>Rincian tugas</h3><div class="ch-sub">' + esc(cls.name) + ' · ' + esc(period) + '</div></div></div>' +
+      (rows ? '<div class="table-wrap"><table class="tbl"><thead><tr><th>Tugas</th><th>Status</th><th class="num">Nilai</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : emptyState('clipboard', 'Belum ada tugas', 'Nilai akan muncul setelah guru membuat tugas.')) +
+      '</div>';
+  }
+
+  function viewStudentAttendance(user) {
+    const my = classesOf(user);
+    if (!my.length) return '<div class="card">' + emptyState('book', 'Belum ikut kelas', 'Gabung kelas dulu untuk melihat absensi.') + '</div>';
+    let totalH = 0, totalT = 0;
+    const cards = my.map((c) => {
+      const sum = attendanceSummary(c.id, user.id);
+      totalH += sum.hadir; totalT += sum.total;
+      const p = pct(sum.hadir, sum.total);
+      const ss = sessionsOf(c.id);
+      return '<div class="card" style="margin-bottom:16px"><div class="card-head"><div><h3>' + esc(c.name) + '</h3>' +
+        '<div class="ch-sub">' + ss.length + ' pertemuan · ' + esc(c.year) + ' ' + esc(c.semester) + '</div></div>' +
+        '<div class="ch-actions"><span class="badge ' + (p >= 75 ? 'ok' : p >= 50 ? 'warn' : 'danger') + '">' + p + '% hadir</span></div></div>' +
+        '<div class="metric-row"><span>Hadir ' + sum.hadir + ' · Izin ' + sum.izin + ' · Sakit ' + sum.sakit + ' · Alfa ' + sum.alfa + '</span><span class="strong">' + sum.hadir + '/' + sum.total + '</span></div>' +
+        '<div class="bar ' + (p >= 75 ? 'ok' : p >= 50 ? 'warn' : 'danger') + '" style="margin-bottom:12px"><i style="width:' + p + '%"></i></div>' +
+        (ss.length ? '<div class="list tight" style="margin:0 -20px -20px">' + ss.map((s) => {
+          const v = (s.records || {})[user.id] || '—';
+          const tone = v === 'hadir' ? 'ok' : v === 'izin' ? 'info' : v === 'sakit' ? 'warn' : 'danger';
+          return '<div class="list-row"><div class="lr-icon">' + icon('clock', 'sm') + '</div><div class="lr-main">' +
+            '<div class="lr-title">Pertemuan ' + s.meeting + ' · ' + esc(s.topic) + '</div><div class="lr-sub">' + fmtDay(s.date) + '</div></div>' +
+            '<div class="lr-side"><span class="badge ' + tone + '">' + String(v).toUpperCase() + '</span></div></div>';
+        }).join('') + '</div>' : '<p class="small muted">Belum ada sesi absensi.</p>') +
+        '</div>';
+    }).join('');
+
+    return pageHead('Absensi', 'Riwayat kehadiran dan persentase per mata pelajaran.',
+      '<span class="badge ' + (pct(totalH, totalT) >= 75 ? 'ok' : 'warn') + '" style="padding:8px 12px;font-size:12.5px">Total ' + pct(totalH, totalT) + '% · ' + totalH + '/' + totalT + ' pertemuan</span>') +
+      cards;
+  }
+
+  /* ------------------------------------------------------- student progress */
+  const predikat = (n) => (n >= 85 ? 'A' : n >= 75 ? 'B' : n >= 65 ? 'C' : 'D');
+
+  function viewStudentProgress(user) {
+    const gs = gradesOf(user.id);
+    const periodsMap = {};
+    gs.forEach((g) => {
+      if (!periodsMap[g.period]) periodsMap[g.period] = { period: g.period, uts: [], uas: [], items: [] };
+      periodsMap[g.period].items.push(g);
+      if (g.type === 'UTS') periodsMap[g.period].uts.push(g.score);
+      if (g.type === 'UAS') periodsMap[g.period].uas.push(g.score);
+    });
+    const periods = Object.keys(periodsMap).sort().map((k) => {
+      const p = periodsMap[k];
+      const vals = p.items.map((i) => i.score);
+      return {
+        period: p.period,
+        uts: p.uts.length ? round(avg(p.uts), 1) : null,
+        uas: p.uas.length ? round(avg(p.uas), 1) : null,
+        mean: round(avg(vals), 1)
+      };
+    });
+
+    const chartPoints = periods.map((p) => { const parts = p.period.split(' '); return { label: parts[0] + '\n' + (parts[1] || ''), value: p.mean }; });
+    const first = periods[0], last = periods[periods.length - 1];
+    const delta = first && last ? round(last.mean - first.mean, 1) : 0;
+
+    const rows = periods.map((p) => '<tr><td><b>' + esc(p.period) + '</b></td>' +
+      '<td class="num">' + (p.uts === null ? '—' : p.uts) + '</td>' +
+      '<td class="num">' + (p.uas === null ? '—' : p.uas) + '</td>' +
+      '<td class="num"><b>' + p.mean + '</b></td>' +
+      '<td class="num"><span class="badge ' + scoreTone(p.mean) + '">' + predikat(p.mean) + '</span></td></tr>').join('');
+
+    const byClass = classesOf(user).map((c) => {
+      const subs = db.submissions.filter((s) => s.studentId === user.id && s.score !== null && s.score !== undefined && (db.assignments.find((a) => a.id === s.assignmentId) || {}).classId === c.id);
+      const m = subs.length ? round(avg(subs.map((s) => s.score)), 1) : 0;
+      return '<div style="margin-bottom:14px"><div class="metric-row"><span class="strong">' + esc(c.name) + '</span><span class="muted">' + (subs.length ? m : '—') + '</span></div>' +
+        '<div class="bar"><i style="width:' + m + '%"></i></div></div>';
+    }).join('');
+
+    return pageHead('Perkembangan Akademik', 'Rekap nilai lintas semester dalam bentuk transkrip dan grafik tren.',
+      '<button class="btn ghost" data-act="print">' + icon('download', 'sm') + 'Cetak / PDF</button>') +
+      (periods.length ? '<div class="grid c3" style="margin-bottom:18px">' +
+        statCard('chart', String(last.mean), 'Rata-rata semester terakhir', (delta >= 0 ? '▲ naik ' : '▼ turun ') + Math.abs(delta) + ' poin', true) +
+        statCard('file', String(periods.length), 'Semester tercatat') +
+        statCard('cap', predikat(last.mean), 'Predikat terakhir', 'Skala A–D') +
+        '</div>' +
+        '<div class="card" style="margin-bottom:18px"><div class="card-head"><div><h3>Tren rata-rata nilai</h3>' +
+        '<div class="ch-sub">Semakin tinggi garis, semakin baik perkembanganmu</div></div>' +
+        '<div class="ch-actions"><span class="badge ' + (delta >= 0 ? 'ok' : 'warn') + '">' + (delta >= 0 ? '+' : '') + delta + ' poin</span></div></div>' +
+        '<div class="chart-box">' + lineChart(chartPoints) + '</div>' +
+        '<div class="legend"><span><i style="background:#6366f1"></i>Rata-rata (UTS &amp; UAS)</span><span><i style="background:#e2e8f0"></i>Skala 0–100</span></div></div>' +
+        '<div class="grid side">' +
+        '<div class="card"><div class="card-head"><div><h3>Transkrip nilai</h3><div class="ch-sub">Rata-rata gabungan seluruh mapel per semester</div></div></div>' +
+        '<div class="table-wrap"><table class="tbl"><thead><tr><th>Semester</th><th class="num">UTS</th><th class="num">UAS</th><th class="num">Rata</th><th class="num">Predikat</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
+        '<div class="card"><div class="card-head"><div><h3>Rata-rata per mapel</h3><div class="ch-sub">Dari tugas yang sudah dinilai</div></div></div>' +
+        (byClass || emptyState('chart', 'Belum ada nilai', 'Nilai tugas akan muncul setelah guru menilai.')) + '</div>' +
+        '</div>'
+        : '<div class="card">' + emptyState('chart', 'Belum ada riwayat nilai', 'Grafik perkembangan akan tampil setelah guru menginput nilai UTS/UAS.') + '</div>');
+  }
+
+  function lineChart(points) {
+    const W = 700, H = 290, pl = 44, pr = 26, pt = 24, pb = 52;
+    const iw = W - pl - pr, ih = H - pt - pb;
+    const X = (i) => (points.length === 1 ? pl + iw / 2 : pl + (iw * i) / (points.length - 1));
+    const Y = (v) => pt + ih - (Math.max(0, Math.min(100, v)) / 100) * ih;
+    let grid = '';
+    [0, 25, 50, 75, 100].forEach((v) => {
+      grid += '<line x1="' + pl + '" y1="' + Y(v) + '" x2="' + (W - pr) + '" y2="' + Y(v) + '" stroke="#eef1f8" stroke-width="1"/>';
+      grid += '<text x="' + (pl - 10) + '" y="' + (Y(v) + 4) + '" text-anchor="end" font-size="10" fill="#94a3b8">' + v + '</text>';
+    });
+    let pts = points.map((p, i) => X(i) + ',' + Y(p.value)).join(' ');
+    let area = 'M' + X(0) + ',' + Y(0) + ' L' + points.map((p, i) => X(i) + ',' + Y(p.value)).join(' L') + ' L' + X(points.length - 1) + ',' + Y(0) + ' Z';
+    let dots = '', labels = '', vals = '';
+    points.forEach((p, i) => {
+      dots += '<circle cx="' + X(i) + '" cy="' + Y(p.value) + '" r="4.5" fill="#fff" stroke="#6366f1" stroke-width="2.5"/>';
+      vals += '<text x="' + X(i) + '" y="' + (Y(p.value) - 12) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#312e81">' + p.value + '</text>';
+      const parts = String(p.label).split('\n');
+      const anchor = points.length === 1 ? 'middle' : i === 0 ? 'start' : i === points.length - 1 ? 'end' : 'middle';
+      labels += '<text x="' + X(i) + '" y="' + (H - 26) + '" text-anchor="' + anchor + '" font-size="10.5" font-weight="700" fill="#7c8aa0">' + esc(parts[0]) + '</text>';
+      if (parts[1]) labels += '<text x="' + X(i) + '" y="' + (H - 12) + '" text-anchor="' + anchor + '" font-size="10" fill="#94a3b8">' + esc(parts[1]) + '</text>';
+    });
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Grafik perkembangan nilai">' +
+      '<defs><linearGradient id="grad1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6366f1" stop-opacity=".28"/><stop offset="100%" stop-color="#6366f1" stop-opacity="0"/></linearGradient></defs>' +
+      grid + '<path d="' + area + '" fill="url(#grad1)"/>' +
+      '<polyline points="' + pts + '" fill="none" stroke="#6366f1" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+      dots + vals + labels + '</svg>';
+  }
+
+  /* -------------------------------------------------------------- panduan */
+  function viewGuide() {
+    const step = (no, title, body) => '<div class="step"><div class="step-no">Langkah ' + no + '</div><h4>' + title + '</h4>' + body + '</div>';
+    return pageHead('Dari file HTML ke website online', 'Semua langkah di bawah memakai layanan gratis. Tidak perlu kartu kredit untuk tahap dasar.',
+      '<button class="btn ghost" data-act="print">' + icon('download', 'sm') + 'Cetak panduan</button>') +
+      '<div class="card guide" style="margin-bottom:16px">' +
+      '<div class="callout warn" style="margin-bottom:18px"><b>Baca dulu:</b> file ini adalah aplikasi front-end. Semua akun, kelas, dan nilai disimpan di <span class="mono">localStorage</span> browser masing-masing pengguna. Artinya: tampilan &amp; alur sudah jalan penuh untuk demo, tetapi data antar pengguna belum saling terhubung. Cara membuatnya benar-benar terpusat ada di <b>Bagian 7</b>.</div>' +
+      '<h3>Bagian 1 · Yang kamu punya sekarang</h3>' +
+      '<p>Satu file <span class="mono">.html</span> berisi HTML, CSS, dan JavaScript sekaligus. Tidak ada build tool, tidak ada <span class="mono">node_modules</span>. Ini justru jenis file paling mudah dipublikasikan: cukup diunggah, langsung jalan.</p>' +
+      '<div class="guide-cards" style="margin:14px 0 4px">' +
+      '<div class="guide-card"><div class="tag">Gratis</div><h4>Hosting statis</h4><p>Netlify, Cloudflare Pages, GitHub Pages, Vercel — semuanya punya paket gratis permanen untuk situs statis.</p></div>' +
+      '<div class="guide-card"><div class="tag">Gratis</div><h4>HTTPS otomatis</h4><p>Sertifikat SSL diberikan otomatis, jadi alamat situsmu langsung <span class="mono">https://</span>.</p></div>' +
+      '<div class="guide-card"><div class="tag">Opsional</div><h4>Domain sendiri</h4><p>Subdomain gratis (<span class="mono">namamu.netlify.app</span>). Domain .com/.id berbayar tahunan.</p></div>' +
+      '</div></div>' +
+      '<div class="card guide">' +
+      step(1, 'Siapkan file dan beri nama <span class="mono">index.html</span>',
+        '<p>Simpan file ini dengan nama <b>index.html</b> di satu folder kosong, misalnya <span class="mono">kelasku/</span>. Nama <span class="mono">index.html</span> wajib: server akan otomatis membukanya sebagai halaman utama.</p>' +
+        '<p>Uji dulu secara lokal dengan klik dua kali file tersebut. Semua fitur (login, kelas, tugas, absensi, nilai) berjalan tanpa internet karena tidak ada dependensi eksternal selain font Google.</p>' +
+        '<div class="callout info">Kalau nanti kamu memakai gambar/logo sendiri, letakkan di subfolder <span class="mono">assets/</span> dan rujuk dengan path relatif, mis. <span class="mono">&lt;img src="assets/logo.png"&gt;</span>.</div>') +
+      step(2, 'Buat akun GitHub dan unggah foldernya',
+        '<ol><li>Daftar gratis di <b>github.com</b>, verifikasi email.</li>' +
+        '<li>Klik <b>+ → New repository</b>. Nama: <span class="mono">kelasku-lms</span>, pilih <b>Public</b> (wajib untuk GitHub Pages gratis), klik <b>Create</b>.</li>' +
+        '<li>Di halaman repo, klik <b>Add file → Upload files</b>, seret <span class="mono">index.html</span> (dan folder <span class="mono">assets</span> bila ada), lalu <b>Commit changes</b>.</li>' +
+        '<li>Repo ini menjadi arsip + riwayat perubahanmu. Setiap kali file diganti, riwayat versi tetap tersimpan.</li></ol>' +
+        '<p class="tiny muted">Tidak nyaman dengan Git? Tidak masalah — semua langkah di panduan ini bisa dilakukan lewat browser, tanpa terminal.</p>') +
+      step(3, 'Deploy ke Netlify (cara tercepat, ±2 menit)',
+        '<ol><li>Buka <b>app.netlify.com</b> → daftar/masuk dengan akun GitHub.</li>' +
+        '<li><b>Cara A — drag &amp; drop:</b> buka <b>app.netlify.com/drop</b>, seret folder <span class="mono">kelasku</span> ke area unggah. Selesai — situs langsung online.</li>' +
+        '<li><b>Cara B — dari GitHub (disarankan):</b> klik <b>Add new site → Import an existing project → GitHub</b>, pilih repo <span class="mono">kelasku-lms</span>.</li>' +
+        '<li>Isi pengaturan build: <b>Build command</b> dikosongkan, <b>Publish directory</b> = <span class="mono">/</span> (atau <span class="mono">.</span>). Klik <b>Deploy site</b>.</li>' +
+        '<li>Tunggu ±30 detik sampai status <b>Published</b>.</li></ol>' +
+        '<div class="callout ok"><b>Hasil:</b> alamat seperti <span class="mono">https://kelasku-lms.netlify.app</span> — sudah HTTPS, bisa dibuka dari HP mana pun, dan bisa dibagikan ke guru/siswa.</div>') +
+      step(4, 'Rapikan nama situs (dan alamatnya)',
+        '<ol><li>Di dashboard Netlify buka <b>Site configuration → General → Site details</b>.</li>' +
+        '<li>Klik <b>Change site name</b>, misal <span class="mono">lms-sman1-bandung</span> → alamat menjadi <span class="mono">https://lms-sman1-bandung.netlify.app</span>.</li>' +
+        '<li>Simpan baik-baik alamat ini; inilah “website” yang kamu bagikan.</li></ol>') +
+      step(5, 'Update konten kapan saja',
+        '<p><b>Jika memakai GitHub:</b> edit <span class="mono">index.html</span> di repo (klik file → ikon pensil → Commit). Netlify otomatis build ulang dalam hitungan detik — tidak perlu unggah manual.</p>' +
+        '<p><b>Jika memakai drag &amp; drop:</b> buka <b>Deploys → Drag and drop your site output folder here</b>, seret ulang foldernya. Versi lama tetap tersimpan dan bisa di-rollback.</p>' +
+        '<p class="tiny muted">Tips: simpan catatan perubahan (tanggal + fitur) di README repo agar mudah dilacak.</p>') +
+      step(6, 'Domain sendiri (opsional, berbayar)',
+        '<p>Subdomain <span class="mono">*.netlify.app</span> gratis selamanya. Kalau ingin <span class="mono">lms.sekolahku.sch.id</span>:</p>' +
+        '<ol><li>Beli domain di registrar (harga tahunan, bervariasi). Untuk sekolah, gunakan domain <span class="mono">.sch.id</span> lewat registrar resmi.</li>' +
+        '<li>Di Netlify: <b>Domain management → Add a domain</b>, masukkan domainmu.</li>' +
+        '<li>Di panel registrar, arahkan <b>nameserver</b> ke Netlify, atau tambahkan record <span class="mono">CNAME</span> ke <span class="mono">situsmu.netlify.app</span>.</li>' +
+        '<li>Tunggu propagasi DNS (15 menit–24 jam). HTTPS diterbitkan otomatis.</li></ol>') +
+      '</div>' +
+      '<div class="card" style="margin-top:16px"><div class="card-head"><div><h3>Alternatif hosting gratis lain</h3><div class="ch-sub">Pilih salah satu — semuanya cukup untuk file statis ini</div></div></div>' +
+      '<div class="guide-cards">' +
+      '<div class="guide-card"><h4>Cloudflare Pages</h4><p>Bandwidth tidak dibatasi pada paket gratis, CDN cepat. Hubungkan repo GitHub → framework preset <b>None</b>, output <span class="mono">/</span>.</p><p class="tiny muted">Cocok jika trafiknya besar (banyak siswa).</p></div>' +
+      '<div class="guide-card"><h4>GitHub Pages</h4><p>Gratis langsung dari repo. <b>Settings → Pages → Source: Deploy from a branch → main / (root)</b>. Alamat: <span class="mono">username.github.io/kelasku-lms</span>.</p><p class="tiny muted">Paling sederhana, tapi repo harus publik.</p></div>' +
+      '<div class="guide-card"><h4>Vercel</h4><p>Import repo → Framework <b>Other</b> → Deploy. Alamat <span class="mono">*.vercel.app</span>, HTTPS otomatis.</p><p class="tiny muted">Bagus untuk pengembangan berikutnya.</p></div>' +
+      '</div>' +
+      '<div class="callout info" style="margin-top:14px">Semua layanan di atas memakai kuota gratis yang bisa berubah. Sebelum dipakai untuk sekolah luas, cek halaman <b>pricing</b> masing-masing layanan.</div>' +
+      '</div>' +
+
+      '<div class="card guide" style="margin-top:16px">' +
+      '<h3>Bagian 7 · Supaya datanya benar-benar online (antar pengguna)</h3>' +
+      '<p>Hosting statis hanya menyajikan file. Agar guru di laptop dan siswa di HP melihat kelas yang sama, kamu butuh <b>backend</b>: database + autentikasi + penyimpanan file. Pilihan gratis paling praktis: <b>Supabase</b> (PostgreSQL + Auth + Storage, ada paket gratis).</p>' +
+      '<h4>7.1 Skema database relasional</h4>' +
+      '<p>Jalankan SQL berikut di <b>Supabase → SQL Editor</b>. Skema ini mengikuti struktur yang dipakai aplikasi ini.</p>' +
+      '<details class="sqlbox"><summary>Lihat skema SQL lengkap — 9 tabel (klik untuk membuka)</summary><div class="code-wrap"><pre class="code" id="sql-schema">' +
+      '-- 1. Sekolah\n' +
+      'create table schools (\n  id uuid primary key default gen_random_uuid(),\n  name text not null,\n  city text,\n  created_at timestamptz default now()\n);\n\n' +
+      '-- 2. Pengguna (profil publik; password ditangani Supabase Auth)\n' +
+      'create table users (\n  id uuid primary key references auth.users on delete cascade,\n  full_name text not null,\n  email text unique not null,\n  role text not null check (role in (\'guru\',\'siswa\')),\n  school_id uuid references schools(id),\n  ident text,              -- NISN / NIP\n  created_at timestamptz default now()\n);\n\n' +
+      '-- 3. Kelas + kode unik\n' +
+      'create table classes (\n  id uuid primary key default gen_random_uuid(),\n  school_id uuid references schools(id),\n  teacher_id uuid references users(id),\n  name text not null,\n  subject text,\n  academic_year text,\n  semester text check (semester in (\'Ganjil\',\'Genap\')),\n  join_code text unique not null,\n  created_at timestamptz default now()\n);\n\n' +
+      '-- 4. Anggota kelas\n' +
+      'create table class_members (\n  id uuid primary key default gen_random_uuid(),\n  class_id uuid references classes(id) on delete cascade,\n  student_id uuid references users(id) on delete cascade,\n  joined_at timestamptz default now(),\n  unique (class_id, student_id)\n);\n\n' +
+      '-- 5. Materi (teks, tautan, atau file di Storage)\n' +
+      'create table materials (\n  id uuid primary key default gen_random_uuid(),\n  class_id uuid references classes(id) on delete cascade,\n  chapter text,\n  title text not null,\n  kind text check (kind in (\'teks\',\'link\',\'video\',\'file\')),\n  body text,\n  url text,\n  file_path text,\n  created_at timestamptz default now()\n);\n\n' +
+      '-- 6. Tugas & PR\n' +
+      'create table assignments (\n  id uuid primary key default gen_random_uuid(),\n  class_id uuid references classes(id) on delete cascade,\n  kind text check (kind in (\'tugas\',\'pr\')),\n  title text not null,\n  instructions text,\n  attachment_path text,\n  due_date date,\n  created_at timestamptz default now()\n);\n\n' +
+      '-- 7. Pengumpulan\n' +
+      'create table submissions (\n  id uuid primary key default gen_random_uuid(),\n  assignment_id uuid references assignments(id) on delete cascade,\n  student_id uuid references users(id) on delete cascade,\n  file_path text,\n  note text,\n  submitted_at timestamptz default now(),\n  score int check (score between 0 and 100),\n  feedback text,\n  graded_at timestamptz,\n  unique (assignment_id, student_id)\n);\n\n' +
+      '-- 8. Absensi\n' +
+      'create table attendances (\n  id uuid primary key default gen_random_uuid(),\n  class_id uuid references classes(id) on delete cascade,\n  meeting_no int,\n  session_date date,\n  topic text,\n  created_at timestamptz default now(),\n  unique (class_id, meeting_no)\n);\n\n' +
+      'create table attendance_records (\n  id uuid primary key default gen_random_uuid(),\n  attendance_id uuid references attendances(id) on delete cascade,\n  student_id uuid references users(id) on delete cascade,\n  status text check (status in (\'hadir\',\'izin\',\'sakit\',\'alfa\')),\n  unique (attendance_id, student_id)\n);\n\n' +
+      '-- 9. Nilai evaluasi (UTS/UAS) per semester\n' +
+      'create table grades (\n  id uuid primary key default gen_random_uuid(),\n  student_id uuid references users(id) on delete cascade,\n  class_id uuid references classes(id) on delete cascade,\n  type text check (type in (\'UTS\',\'UAS\')),\n  period text,\n  score int check (score between 0 and 100),\n  unique (student_id, class_id, type, period)\n);\n' +
+      '</pre></div></details>' +
+      '<h4>7.2 Kenapa perlu Row Level Security</h4>' +
+      '<p>Supabase membuka database langsung ke browser. Tanpa RLS, siapa pun bisa membaca seluruh data. Aktifkan di setiap tabel, lalu buat policy, misalnya:</p>' +
+      '<pre class="code" id="sql-rls">' +
+      'alter table classes enable row level security;\n\n' +
+      '-- guru hanya mengelola kelasnya sendiri\n' +
+      'create policy "guru kelola kelas sendiri"\n  on classes for all\n  using (teacher_id = auth.uid())\n  with check (teacher_id = auth.uid());\n\n' +
+      '-- siswa hanya melihat kelas tempat ia terdaftar\n' +
+      'create policy "siswa lihat kelas diikuti"\n  on classes for select\n  using (\n    exists (select 1 from class_members m\n            where m.class_id = classes.id and m.student_id = auth.uid())\n  );\n' +
+      '</pre>' +
+      '<h4>7.3 Menyambungkan aplikasi</h4>' +
+      '<ol>' +
+      '<li>Buat project di <b>supabase.com</b> (gratis), catat <b>Project URL</b> dan <b>anon key</b>.</li>' +
+      '<li>Tambahkan SDK lewat CDN sebelum <span class="mono">&lt;/body&gt;</span>: <span class="mono">&lt;script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"&gt;&lt;/script&gt;</span>.</li>' +
+      '<li>Ganti tiga fungsi lokal: <span class="mono">login/register</span> → <span class="mono">supabase.auth.signInWithPassword</span>; simpan &amp; baca data → <span class="mono">supabase.from(\'classes\').select()</span>; unggah file → <span class="mono">supabase.storage.from(\'materi\').upload()</span>.</li>' +
+      '<li>Kunci <b>anon key</b> boleh ada di front-end (memang publik), tetapi RLS wajib aktif. <b>Service role key</b> tidak boleh pernah ditaruh di HTML.</li>' +
+      '</ol>' +
+      '<div class="callout warn"><b>Jangan</b> menyimpan password pengguna di localStorage seperti versi demo ini untuk produksi. Password harus di-hash di server (Supabase Auth sudah menanganinya).</div>' +
+      '</div>' +
+
+      '<div class="card guide" style="margin-top:16px">' +
+      '<h3>Bagian 8 · Kalau benar-benar ingin “server sendiri” dan gratis</h3>' +
+      '<p>Hosting statis tidak punya server sendiri. Untuk itu kamu butuh VPS atau layanan aplikasi. Yang benar-benar gratis tanpa batas waktu:</p>' +
+      '<div class="guide-cards">' +
+      '<div class="guide-card"><h4>Oracle Cloud Always Free</h4><p>VM ARM (Ampere A1) + storage gratis permanen. Kamu dapat IP publik, bisa pasang Node.js/PHP/MySQL sendiri, dan domain sendiri.</p><p class="tiny muted">Perlu verifikasi kartu (tidak ditagih), dan kamu mengurus keamanan server sendiri.</p></div>' +
+      '<div class="guide-card"><h4>Render / Railway</h4><p>Deploy aplikasi Node/Express gratis dengan batas jam dan “sleep” saat idle. Cocok untuk backend ringan + Supabase sebagai database.</p><p class="tiny muted">Butuh kode backend, bukan lagi satu file HTML.</p></div>' +
+      '<div class="guide-card"><h4>Shared hosting gratis</h4><p>Layanan seperti InfinityFree mendukung PHP + MySQL. Bisa untuk backend sederhana, tetapi iklan/kuota dan keandalannya terbatas.</p><p class="tiny muted">Kurang cocok untuk data nilai siswa.</p></div>' +
+      '</div>' +
+      '<p style="margin-top:12px">Rekomendasi realistis: <b>front-end di Netlify/Cloudflare Pages + data di Supabase</b>. Biaya nol, tanpa mengurus server, dan sudah HTTPS.</p>' +
+      '</div>' +
+
+      '<div class="card guide" style="margin-top:16px">' +
+      '<h3>Bagian 9 · Checklist sebelum dipakai sungguhan</h3>' +
+      '<ol>' +
+      '<li><b>Ganti akun demo</b> atau hapus data seed sebelum dipakai sekolah.</li>' +
+      '<li><b>Aktifkan RLS</b> di semua tabel Supabase dan uji dengan akun siswa: pastikan ia tidak bisa melihat nilai siswa lain.</li>' +
+      '<li><b>Batas unggah file</b>: berkas diunggah ke Supabase Storage. Batas aktual mengikuti konfigurasi bucket dan kuota paket Supabase, bukan batas buatan 2 MB dari aplikasi.</li>' +
+      '<li><b>Backup</b>: ekspor CSV nilai tiap akhir semester; Supabase menyediakan backup harian pada paket berbayar.</li>' +
+      '<li><b>Privasi</b>: data anak di bawah umur termasuk data pribadi. Batasi akses, jangan tampilkan NISN di halaman publik, dan sediakan kebijakan privasi singkat.</li>' +
+      '<li><b>Uji di HP</b>: buka alamat Netlify dari Android/iOS, cek tombol bawah, unggah file, dan tabel nilai tidak terpotong.</li>' +
+      '<li><b>Domain sekolah</b> (opsional) agar alamat terlihat resmi.</li>' +
+      '</ol>' +
+      '<div class="divider"></div>' +
+      '<h3>Bagian 10 · Batasan versi demo ini (jujur)</h3>' +
+      '<ul>' +
+      '<li>Data tersimpan per-browser, bukan terpusat. Membuka di perangkat lain = mulai dari data awal.</li>' +
+      '<li>Password disimpan apa adanya di localStorage — hanya untuk demo, jangan untuk data nyata.</li>' +
+      '<li>Berkas unggahan disimpan sebagai data URL; kuota localStorage ±5 MB, jadi file besar akan ditolak.</li>' +
+      '<li>Tidak ada notifikasi email/WhatsApp otomatis dan tidak ada mode offline sinkron.</li>' +
+      '<li>Grafik dan rekap dihitung di browser dari data yang ada — tidak ada pemrosesan server.</li>' +
+      '</ul>' +
+      '<p class="small muted">Yang sudah berfungsi penuh: registrasi multi-sekolah, login per peran, pembuatan kelas + kode unik, validasi gabung kelas, CRUD materi, tugas/PR + pengumpulan + penilaian, absensi per pertemuan + rekap, input nilai UTS/UAS, transkrip dan grafik lintas semester, ekspor CSV nilai, serta tampilan responsif HP/laptop.</p>' +
+      '<div class="divider"></div><div class="inline"><button class="btn sm ghost" data-act="reset-demo">' + icon('trash', 'sm') + 'Reset data demo</button>' +
+      '<span class="tiny muted">Berguna sebelum menyerahkan aplikasi ke sekolah.</span></div>' +
+      '</div>' +
+      '<div class="card guide" style="margin-top:16px"><div class="card-head"><div><h3>Alur 10 menit</h3><div class="ch-sub">Versi ringkas untuk dibagikan ke tim</div></div>' +
+      '<div class="ch-actions"><button class="btn sm soft" data-act="copy" data-text="1) Simpan file sebagai index.html&#10;2) Buat repo GitHub publik, upload index.html&#10;3) Netlify → Import from GitHub → Build command kosong, publish directory /&#10;4) Deploy, ganti nama site&#10;5) Bagikan URL https://nama.netlify.app&#10;6) Update = commit ulang, otomatis redeploy">' + icon('copy', 'sm') + 'Salin ringkasan</button></div></div>' +
+      '<p class="small" style="color:#334155">Simpan file sebagai <b>index.html</b> → unggah ke repo GitHub publik → Netlify <b>Import from GitHub</b> (build command kosong, publish directory <span class="mono">/</span>) → Deploy → ganti nama site → bagikan URL. Setiap perubahan file di GitHub otomatis ter-deploy.</p>' +
+      '</div>';
+  }
+
+  function guestGuidePage() {
+    return '<div style="max-width:1000px;margin:0 auto;padding:26px 18px 70px">' +
+      '<div class="inline" style="margin-bottom:20px"><div class="brand" style="margin:0"><div class="logo">' + icon('cap', 'lg') + '</div>' +
+      '<div><div class="name">KelasKu</div><div class="sub">Panduan publikasi</div></div></div>' +
+      '<button class="btn ghost" style="margin-left:auto" data-act="back-auth">' + icon('arrow', 'sm') + 'Kembali ke login</button></div>' +
+      viewGuide() + '</div>';
+  }
+
+  /* --------------------------------------------------------------- modals */
+  function classModal(cls) {
+    const editing = !!cls;
+    openModal('<form data-form="kelas" data-id="' + (cls ? cls.id : '') + '">' +
+      modalHead(editing ? 'Edit kelas' : 'Buat kelas baru', editing ? 'Perubahan langsung tersimpan' : 'Kode kelas dibuat otomatis') +
+      '<div class="modal-body">' +
+      '<label class="field"><span>Nama kelas</span><input class="input" name="name" placeholder="cth. Fisika X-A" required value="' + esc(cls ? cls.name : '') + '"></label>' +
+      '<div class="row"><label class="field"><span>Mata pelajaran</span><input class="input" name="subject" placeholder="Fisika" value="' + esc(cls ? cls.subject : '') + '"></label>' +
+      '<label class="field"><span>Semester</span><select class="select" name="semester">' +
+      ['Ganjil', 'Genap'].map((s) => '<option' + (cls && cls.semester === s ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></label></div>' +
+      '<label class="field"><span>Tahun ajaran</span><input class="input" name="year" placeholder="2025/2026" value="' + esc(cls ? cls.year : '2025/2026') + '"></label>' +
+      '<label class="field"><span>Deskripsi <span class="hint">(opsional)</span></span><textarea class="textarea" name="desc" placeholder="Ringkasan kelas atau aturan belajar">' + esc(cls ? cls.desc : '') + '</textarea></label>' +
+      '<div class="callout info">' + (editing ? 'Kode kelas tidak berubah saat kamu mengedit.' : 'Kode 6 karakter dibuat otomatis dan bisa dibagikan ke siswa.') + '</div>' +
+      '</div><div class="modal-foot"><button type="button" class="btn ghost" data-act="close-modal">Batal</button>' +
+      '<button class="btn primary" type="submit">' + (editing ? 'Simpan' : 'Buat kelas') + '</button></div></form>');
+  }
+
+  function materialModal(cid, m) {
+    const editing = !!m;
+    const type = m ? m.type : 'teks';
+    const opt = function (v, label) { return '<option value="' + v + '"' + (type === v ? ' selected' : '') + '>' + label + '</option>'; };
+    const show = function (v) { return type === v ? '' : 'none'; };
+    openModal('<form data-form="material" data-cid="' + cid + '" data-id="' + (editing ? m.id : '') + '">' +
+      modalHead(editing ? 'Edit materi' : 'Tambah materi', 'Materi teks, tautan video, atau berkas modul') +
+      '<div class="modal-body">' +
+      '<div class="row"><label class="field"><span>Bab / pertemuan</span><input class="input" name="chapter" placeholder="Bab 1" value="' + esc(m ? m.chapter : 'Bab 1') + '"></label>' +
+      '<label class="field"><span>Jenis materi</span><select class="select" name="type" data-mat>' +
+      opt('teks', 'Materi teks (dibaca online)') + opt('file', 'Unggah berkas (PDF/DOCX/PPT)') + opt('link', 'Tautan') + opt('video', 'Video pembelajaran') +
+      '</select></label></div>' +
+      '<label class="field"><span>Judul materi</span><input class="input" name="title" placeholder="cth. Besaran &amp; Pengukuran" required value="' + esc(m ? m.title : '') + '"></label>' +
+      '<div id="mt-teks" style="display:' + show('teks') + '"><label class="field"><span>Isi materi</span><textarea class="textarea" name="content" style="min-height:140px" placeholder="Tulis ringkasan materi, rumus, atau tautan latihan...">' + esc(m ? m.content : '') + '</textarea></label></div>' +
+      '<div id="mt-file" style="display:' + show('file') + '"><label class="field"><span>Berkas materi</span><span class="file-drop"><input type="file" name="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt"><span>' + icon('upload', 'sm') + ' Pilih berkas (Supabase Storage)</span></span></label>' +
+      (editing && m.fileName ? '<p class="tiny muted" style="margin-top:6px">Berkas saat ini: <b>' + esc(m.fileName) + '</b>. Biarkan kosong bila tidak diganti.</p>' : '') + '</div>' +
+      '<div id="mt-link" style="display:' + show('link') + '"><label class="field"><span>URL tautan</span><input class="input" name="url_link" placeholder="https://..." value="' + esc(editing && type === 'link' ? m.url : '') + '"></label></div>' +
+      '<div id="mt-video" style="display:' + show('video') + '"><label class="field"><span>URL video (YouTube/Drive)</span><input class="input" name="url_video" placeholder="https://youtube.com/watch?v=..." value="' + esc(editing && type === 'video' ? m.url : '') + '"></label></div>' +
+      '<div class="callout info">Siswa dapat membaca materi teks langsung di aplikasi, atau membuka tautan/berkas di tab baru.</div>' +
+      '</div><div class="modal-foot"><button type="button" class="btn ghost" data-act="close-modal">Batal</button>' +
+      '<button class="btn primary" type="submit">' + (editing ? 'Simpan perubahan' : 'Simpan materi') + '</button></div></form>');
+  }
+
+  function assignmentModal(cid) {
+    const my = classesOf(me());
+    const opts = my.map((c) => '<option value="' + c.id + '"' + (c.id === cid ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('');
+    openModal('<form data-form="assignment">' +
+      modalHead('Buat tugas / PR', 'Tentukan instruksi, lampiran, dan tenggat waktu') +
+      '<div class="modal-body">' +
+      (my.length > 1 ? '<label class="field"><span>Kelas</span><select class="select" name="classId">' + opts + '</select></label>' : '<input type="hidden" name="classId" value="' + (cid || '') + '">') +
+      '<div class="row"><label class="field"><span>Kategori</span><select class="select" name="type"><option value="tugas">Tugas</option><option value="pr">PR (Pekerjaan Rumah)</option></select></label>' +
+      '<label class="field"><span>Batas waktu</span><input class="input" type="date" name="dueDate" value="' + rel(7) + '" required></label></div>' +
+      '<label class="field"><span>Judul</span><input class="input" name="title" placeholder="cth. Tugas 1 — Pengukuran" required></label>' +
+      '<label class="field"><span>Instruksi</span><textarea class="textarea" name="instructions" placeholder="Jelaskan langkah pengerjaan, format berkas, dan kriteria penilaian" required></textarea></label>' +
+      '<label class="field"><span>Lampiran soal <span class="hint">(opsional)</span></span><span class="file-drop"><input type="file" name="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"><span id="as-file-label">' + icon('upload', 'sm') + ' Pilih lampiran (Supabase Storage)</span></span></label>' +
+      '</div><div class="modal-foot"><button type="button" class="btn ghost" data-act="close-modal">Batal</button>' +
+      '<button class="btn primary" type="submit">Publikasikan</button></div></form>');
+  }
+
+  function submitModal(aid) {
+    const a = db.assignments.find((x) => x.id === aid);
+    const existing = submissionOf(aid, me().id);
+    openModal('<form data-form="submission" data-aid="' + aid + '">' +
+      modalHead('Kumpulkan ' + typeLabel(a.type).toLowerCase(), a.title) +
+      '<div class="modal-body">' +
+      '<div class="callout ' + (dayDiff(a.dueDate) < 0 ? 'warn' : 'info') + '" style="margin-bottom:14px">' +
+      (dayDiff(a.dueDate) < 0 ? '<b>Sudah melewati tenggat</b> (' + fmtDate(a.dueDate) + '). Pengumpulan tetap diterima dan ditandai terlambat.' : 'Tenggat ' + fmtDate(a.dueDate) + ' · sisa ' + dayDiff(a.dueDate) + ' hari.') + '</div>' +
+      '<p class="small muted" style="margin-bottom:12px;white-space:pre-wrap">' + esc(a.instructions) + '</p>' +
+      (a.fileData ? '<div style="margin-bottom:12px">' + fileBtn(a.fileName, a.fileData) + '</div>' : '') +
+      '<label class="field"><span>Berkas jawaban</span><span class="file-drop"><input type="file" name="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" required>' +
+      '<span id="sb-file-label">' + icon('upload', 'sm') + ' Pilih foto/PDF/dokumen (Supabase Storage)</span></span></label>' +
+      '<label class="field"><span>Catatan untuk guru <span class="hint">(opsional)</span></span><textarea class="textarea" name="note" style="min-height:74px" placeholder="cth. Nomor 5 saya kerjakan dengan cara berbeda">' + esc(existing ? existing.note : '') + '</textarea></label>' +
+      '</div><div class="modal-foot"><button type="button" class="btn ghost" data-act="close-modal">Batal</button>' +
+      '<button class="btn primary" type="submit">' + (existing ? 'Perbarui pengumpulan' : 'Kirim jawaban') + '</button></div></form>');
+  }
+
+  function gradeModal(sid) {
+    const s = db.submissions.find((x) => x.id === sid);
+    const a = db.assignments.find((x) => x.id === s.assignmentId);
+    const st = db.users.find((u) => u.id === s.studentId);
+    openModal('<form data-form="grade" data-sid="' + sid + '">' +
+      modalHead('Beri nilai', a.title) +
+      '<div class="modal-body">' +
+      '<div class="inline" style="margin-bottom:14px"><div class="avatar">' + initials(st.name) + '</div>' +
+      '<div><div class="strong">' + esc(st.name) + '</div><div class="tiny muted">' + esc(st.ident || st.email) + '</div></div></div>' +
+      '<div class="kv"><span class="k">Berkas</span><span class="v">' + fileBtn(s.fileName, s.fileData) + '</span></div>' +
+      '<div class="kv"><span class="k">Dikumpulkan</span><span class="v">' + fmtDateTime(s.submittedAt) + '</span></div>' +
+      (s.note ? '<div class="callout info" style="margin:10px 0">Catatan siswa: ' + esc(s.note) + '</div>' : '') +
+      '<label class="field" style="margin-top:12px"><span>Nilai (0–100)</span><input class="input" type="number" name="score" min="0" max="100" value="' + (s.score === null || s.score === undefined ? '' : s.score) + '" required></label>' +
+      '<label class="field"><span>Umpan balik</span><textarea class="textarea" name="feedback" placeholder="Tulis koreksi atau apresiasi">' + esc(s.feedback || '') + '</textarea></label>' +
+      '</div><div class="modal-foot"><button type="button" class="btn ghost" data-act="close-modal">Batal</button>' +
+      '<button class="btn primary" type="submit">Simpan nilai</button></div></form>');
+  }
+
+  function openSubs(aid) {
+    const a = db.assignments.find((x) => x.id === aid);
+    const cls = getClass(a.classId);
+    const students = studentsOf(cls.id);
+    const rows = students.map((st) => {
+      const sub = submissionOf(aid, st.id);
+      const status = sub ? (sub.score !== null && sub.score !== undefined ? '<span class="badge ok">Dinilai</span>' : '<span class="badge warn">Terkumpul</span>') : '<span class="badge danger">Belum</span>';
+      const late = sub && sub.submittedAt.slice(0, 10) > a.dueDate ? ' <span class="badge warn">Terlambat</span>' : '';
+      return '<tr><td><div class="cell-user"><div class="avatar">' + initials(st.name) + '</div><div><div class="cu-name">' + esc(st.name) + '</div>' +
+        '<div class="cu-sub">' + esc(st.ident || '-') + '</div></div></div></td>' +
+        '<td>' + status + late + '</td>' +
+        '<td>' + (sub ? fmtDate(sub.submittedAt.slice(0, 10)) : '—') + '</td>' +
+        '<td>' + (sub ? fileBtn(sub.fileName, sub.fileData) : '—') + '</td>' +
+        '<td class="num">' + (sub && sub.score !== null && sub.score !== undefined ? '<b>' + sub.score + '</b>' : '—') + '</td>' +
+        '<td style="text-align:right">' + (sub ? '<button class="btn sm soft" data-act="grade-sub" data-id="' + sub.id + '">Nilai</button>' : '<span class="tiny muted">—</span>') + '</td></tr>';
+    }).join('');
+    openModal(modalHead(a.title, 'Pengumpulan · ' + cls.name + ' · tenggat ' + fmtDate(a.dueDate)) +
+      '<div class="modal-body" style="padding-top:12px">' +
+      '<div class="inline" style="margin-bottom:12px"><span class="badge brand">' + subsOf(aid).length + '/' + students.length + ' terkumpul</span>' +
+      '<span class="badge ' + (subsOf(aid).filter((s) => s.score === null || s.score === undefined).length ? 'warn' : 'ok') + '">' + subsOf(aid).filter((s) => s.score === null || s.score === undefined).length + ' belum dinilai</span></div>' +
+      '<div class="table-wrap"><table class="tbl"><thead><tr><th>Siswa</th><th>Status</th><th>Tanggal</th><th>Berkas</th><th class="num">Nilai</th><th></th></tr></thead><tbody>' +
+      (rows || '<tr><td colspan="6">' + emptyState('users', 'Belum ada siswa', 'Bagikan kode kelas.') + '</td></tr>') + '</tbody></table></div></div>' +
+      '<div class="modal-foot"><button class="btn ghost" data-act="close-modal">Tutup</button></div>', { wide: true });
+  }
+
+  function openAssignmentDetail(aid) {
+    const a = db.assignments.find((x) => x.id === aid);
+    const c = getClass(a.classId);
+    const st = statusOf(a, me().id);
+    openModal(modalHead(a.title, typeLabel(a.type) + ' · ' + c.name + ' · tenggat ' + fmtDate(a.dueDate)) +
+      '<div class="modal-body">' +
+      '<div class="inline" style="margin-bottom:12px"><span class="badge ' + st.tone + '">' + st.label + '</span>' +
+      (st.sub ? '<span class="badge gray">Dikirim ' + fmtDateTime(st.sub.submittedAt) + '</span>' : '<span class="badge ' + (dayDiff(a.dueDate) < 0 ? 'danger' : 'gray') + '">' + (dayDiff(a.dueDate) < 0 ? 'Tenggat lewat' : dayDiff(a.dueDate) + ' hari lagi') + '</span>') + '</div>' +
+      '<div class="callout info" style="white-space:pre-wrap;margin-bottom:12px">' + esc(a.instructions) + '</div>' +
+      (a.fileData ? '<div class="kv"><span class="k">Lampiran soal</span><span class="v">' + fileBtn(a.fileName, a.fileData) + '</span></div>' : '') +
+      (st.sub ? '<div class="divider"></div><div class="kv"><span class="k">Berkas jawabanmu</span><span class="v">' + fileBtn(st.sub.fileName, st.sub.fileData) + '</span></div>' +
+        (st.sub.note ? '<div class="kv"><span class="k">Catatan</span><span class="v">' + esc(st.sub.note) + '</span></div>' : '') +
+        (st.sub.score !== null && st.sub.score !== undefined
+          ? '<div class="callout ok" style="margin-top:12px"><b>Nilai: ' + st.sub.score + '/100</b>' + (st.sub.feedback ? '<br>Umpan balik guru: ' + esc(st.sub.feedback) : '') + '</div>'
+          : '<div class="callout warn" style="margin-top:12px">Sudah dikumpulkan, menunggu penilaian guru.</div>') : '') +
+      '</div><div class="modal-foot">' +
+      '<button class="btn ghost" data-act="close-modal">Tutup</button>' +
+      (st.key === 'graded' ? '' : '<button class="btn primary" data-act="submit-assignment" data-id="' + aid + '">' + icon('upload', 'sm') + (st.sub ? 'Perbarui berkas' : 'Kumpulkan tugas') + '</button>') +
+      '</div>');
+  }
+
+  function sessionModal(cid) {
+    const ss = sessionsOf(cid);
+    const next = ss.length ? Math.max.apply(null, ss.map((s) => s.meeting)) + 1 : 1;
+    openModal('<form data-form="session" data-cid="' + cid + '">' +
+      modalHead('Buka sesi absensi', 'Pertemuan ke-' + next) +
+      '<div class="modal-body">' +
+      '<div class="row"><label class="field"><span>Pertemuan ke-</span><input class="input" type="number" name="meeting" min="1" value="' + next + '" required></label>' +
+      '<label class="field"><span>Tanggal</span><input class="input" type="date" name="date" value="' + todayISO() + '" required></label></div>' +
+      '<label class="field"><span>Topik pertemuan</span><input class="input" name="topic" placeholder="cth. Vektor &amp; resultan gaya" required></label>' +
+      '<div class="callout info">Setelah sesi dibuat, isi status kehadiran setiap siswa: Hadir, Izin, Sakit, atau Alfa.</div>' +
+      '</div><div class="modal-foot"><button type="button" class="btn ghost" data-act="close-modal">Batal</button>' +
+      '<button class="btn primary" type="submit">Buka sesi</button></div></form>');
+  }
+
+  function attendanceSheet(sid) {
+    const s = db.sessions.find((x) => x.id === sid);
+    const cls = getClass(s.classId);
+    const students = studentsOf(cls.id);
+    const opts = [['hadir', 'Hadir'], ['izin', 'Izin'], ['sakit', 'Sakit'], ['alfa', 'Alfa']];
+    const rows = students.map((st, i) => {
+      const cur = (s.records || {})[st.id] || '';
+      return '<div class="list-row" style="padding-left:0;padding-right:0">' +
+        '<div class="avatar">' + initials(st.name) + '</div>' +
+        '<div class="lr-main"><div class="lr-title">' + esc(st.name) + '</div><div class="lr-sub">' + esc(st.ident || st.email) + '</div></div>' +
+        '<div class="lr-side"><select class="select" style="width:120px;padding:7px 10px" data-att="' + st.id + '">' +
+        '<option value="">— pilih —</option>' +
+        opts.map((o) => '<option value="' + o[0] + '"' + (cur === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') +
+        '</select></div></div>';
+    }).join('');
+
+    openModal(modalHead('Absensi · Pertemuan ' + s.meeting, cls.name + ' · ' + fmtDay(s.date)) +
+      '<div class="modal-body">' +
+      '<div class="inline" style="margin-bottom:10px"><button class="btn sm soft" data-act="all-present">' + icon('check', 'sm') + 'Tandai semua Hadir</button>' +
+      '<span class="tiny muted">' + students.length + ' siswa</span></div>' +
+      '<div class="list">' + (rows || emptyState('users', 'Belum ada siswa', 'Bagikan kode kelas.')) + '</div>' +
+      '</div><div class="modal-foot"><button class="btn ghost" data-act="close-modal">Batal</button>' +
+      '<button class="btn primary" data-act="save-attendance" data-id="' + sid + '">Simpan absensi</button></div>');
+  }
+
+  function joinModal() {
+    openModal('<form data-form="join">' + modalHead('Gabung kelas', 'Masukkan kode 6 karakter dari gurumu') +
+      '<div class="modal-body">' +
+      '<label class="field"><span>Kode kelas</span><input class="input mono" name="code" placeholder="FIS10A" maxlength="8" style="text-transform:uppercase;letter-spacing:.14em;font-weight:700;text-align:center;font-size:18px" required></label>' +
+      '<div class="callout info">Kode membedakan kelas, guru, dan sekolah. Setelah kode benar, kamu akan melihat konfirmasi sebelum benar-benar bergabung.</div>' +
+      '<p class="tiny muted" style="margin-top:8px">Contoh kode dari data demo: <span class="mono strong">FIS10A</span>, <span class="mono strong">MAT11B</span></p>' +
+      '</div><div class="modal-foot"><button type="button" class="btn ghost" data-act="close-modal">Batal</button>' +
+      '<button class="btn primary" type="submit">Cek kode</button></div></form>');
+  }
+
+  function joinConfirm(cls) {
+    openModal(modalHead('Konfirmasi kelas', 'Pastikan ini benar sebelum bergabung') +
+      '<div class="modal-body">' +
+      '<div class="callout warn" style="margin-bottom:14px">Periksa nama kelas, guru pengampu, dan asal sekolah. Jangan bergabung jika bukan kelasmu.</div>' +
+      '<div class="kv"><span class="k">Nama kelas</span><span class="v">' + esc(cls.name) + '</span></div>' +
+      '<div class="kv"><span class="k">Guru pengampu</span><span class="v">' + esc(teacherOf(cls) ? teacherOf(cls).name : '—') + '</span></div>' +
+      '<div class="kv"><span class="k">Asal sekolah</span><span class="v">' + esc(cls.school) + '</span></div>' +
+      '<div class="kv"><span class="k">Tahun / semester</span><span class="v">' + esc(cls.year) + ' · ' + esc(cls.semester) + '</span></div>' +
+      '<div class="kv"><span class="k">Kode kelas</span><span class="v mono">' + esc(cls.code) + '</span></div>' +
+      '</div><div class="modal-foot"><button class="btn ghost" data-act="close-modal">Bukan kelas saya</button>' +
+      '<button class="btn primary" data-act="do-join" data-id="' + cls.id + '">Ya, gabung kelas</button></div>');
+  }
+
+  function confirmDialog(title, message, okLabel, cb) {
+    pendingConfirm = cb;
+    openModal(modalHead(title, '') + '<div class="modal-body"><p class="small" style="color:#334155">' + esc(message) + '</p></div>' +
+      '<div class="modal-foot"><button class="btn ghost" data-act="close-modal">Batal</button>' +
+      '<button class="btn danger" data-act="confirm-ok">' + esc(okLabel) + '</button></div>');
+  }
+  let pendingConfirm = null;
+
+  /* ----------------------------------------------------------- file utils */
+  // Berkas diunggah ke bucket privat Supabase Storage; tidak disimpan sebagai data URL.
+  async function pickFile(input, category) {
+    const file = input && input.files && input.files[0];
+    if (!file) return null;
+    const { data: auth, error: authError } = await supabaseClient.auth.getUser();
+    if (authError || !auth.user) throw new Error('Sesi Supabase tidak ditemukan. Silakan login kembali.');
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-100) || 'file';
+    const path = auth.user.id + '/' + (category || 'uploads') + '/' + Date.now() + '-' + safeName;
+    const { data, error } = await supabaseClient.storage.from('kelasku-files').upload(path, file, {
+      cacheControl: '3600', upsert: false, contentType: file.type || 'application/octet-stream'
+    });
+    if (error) throw error;
+    const { data: signed, error: signedError } = await supabaseClient.storage.from('kelasku-files').createSignedUrl(data.path, 3600);
+    if (signedError) throw signedError;
+    return { name: file.name, data: signed.signedUrl, path: data.path };
+  }
+  async function refreshFileUrl(item) {
+    if (!item || !item.filePath) return item && item.fileData;
+    const { data, error } = await supabaseClient.storage.from('kelasku-files').createSignedUrl(item.filePath, 3600);
+    if (error) throw error;
+    item.fileData = data.signedUrl;
+    return item.fileData;
+  }
+  function dataUrlToBlob(dataUrl) {
+    const parts = dataUrl.split(',');
+    const mime = (parts[0].match(/data:([^;]+)/) || [])[1] || 'application/octet-stream';
+    const bin = atob(parts[1]);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime });
+  }
+  function openFile(name, dataUrl) {
+    try {
+      const url = URL.createObjectURL(dataUrlToBlob(dataUrl));
+      const w = window.open(url, '_blank');
+      if (!w) toast('Popup diblokir. Izinkan popup untuk membuka berkas.', 'error');
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (e) { toast('Berkas tidak bisa dibuka.', 'error'); }
+  }
+  function downloadText(name, text, mime) {
+    const blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  }
+
+  /* ------------------------------------------------------------- form logic */
+  const FORMS = {
+    async login(d) {
+      const email = (d.email || '').trim().toLowerCase();
+      const password = d.password || '';
+      if (!email || !password) return toast('Email dan password wajib diisi.', 'error');
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+        return toast('Gunakan alamat email. Login menggunakan NISN/NIP belum didukung.', 'error');
+      }
+
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) return toast(error.message || 'Email atau password tidak sesuai.', 'error');
+
+      try {
+        await syncSupabaseUser(data.user);
+        const user = me();
+        if (user && user.role !== state.authRole) {
+          await supabaseClient.auth.signOut();
+          clearSession();
+          render();
+          return toast('Akun ini terdaftar sebagai ' + user.role + '. Pilih tab yang sesuai.', 'error');
+        }
+        if (authPending) return toast(authPendingMessage, 'info');
+        toast('Selamat datang, ' + ((user && user.name) || email).split(' ')[0] + '!', 'ok');
+      } catch (err) {
+        console.error(err);
+        toast('Login berhasil, tetapi profil sekolah gagal dimuat: ' + (err.message || err), 'error');
+      }
+    },
+
+    async register(d) {
+      const name = (d.name || '').trim();
+      const email = (d.email || '').trim().toLowerCase();
+      const password = d.password || '';
+      const password2 = d.password2 || '';
+      const school = (d.school || '').trim();
+      const role = d.role || state.authRole;
+      if (name.length < 3) return toast('Nama lengkap minimal 3 karakter.', 'error');
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast('Format email belum benar.', 'error');
+      if (password.length < 6) return toast('Password minimal 6 karakter.', 'error');
+      if (password !== password2) return toast('Konfirmasi password tidak sama.', 'error');
+      if (role === 'guru' && !school) return toast('Nama sekolah wajib diisi untuk akun guru.', 'error');
+
+      const { data, error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            full_name: name,
+            account_role: role,
+            school_name: school,
+            ident: (d.ident || '').trim()
+          }
+        }
+      });
+      if (error) return toast(error.message || 'Pendaftaran gagal.', 'error');
+
+      state.authMode = 'login';
+      state.authRole = role;
+      if (data && data.session && data.user) {
+        try {
+          await syncSupabaseUser(data.user);
+          if (authPending) toast(authPendingMessage, 'info');
+          else toast('Akun berhasil dibuat dan sekolah berhasil disiapkan.', 'ok');
+        } catch (err) {
+          console.error(err);
+          toast('Akun terdaftar, tetapi penyiapan profil/sekolah gagal: ' + (err.message || err), 'error');
+        }
+      } else {
+        authReady = true;
+        render();
+        toast('Pendaftaran diterima. Periksa email untuk verifikasi, lalu masuk kembali.', 'ok');
+      }
+    },
+
+    async joinClass(d) {
+      const classCode = String(d.classCode || '').trim().toUpperCase();
+      if (!classCode) return toast('Masukkan kode kelas dari guru.', 'error');
+      try {
+        const { data, error } = await supabaseClient.rpc('join_class_by_code', { p_class_code: classCode });
+        if (error) throw error;
+        const { data: authData, error: authError } = await supabaseClient.auth.getUser();
+        if (authError || !authData.user) throw new Error('Sesi login tidak ditemukan.');
+        await syncSupabaseUser(authData.user);
+        if (authPending) throw new Error('Keanggotaan belum terbaca. Muat ulang halaman dan coba lagi.');
+        toast('Berhasil bergabung ke sekolah dan kelas.', 'ok');
+      } catch (err) {
+        console.error('Gagal bergabung:', err);
+        toast('Tidak dapat bergabung: ' + (err.message || err), 'error');
+      }
+    },
+
+    kelas(d, f) {
+      const id = f.getAttribute('data-id');
+      const name = (d.name || '').trim();
+      if (name.length < 3) return toast('Nama kelas minimal 3 karakter.', 'error');
+      if (id) {
+        const c = getClass(id);
+        c.name = name;
+        c.subject = (d.subject || '').trim() || c.subject;
+        c.year = (d.year || '').trim() || c.year;
+        c.semester = d.semester || c.semester;
+        c.desc = (d.desc || '').trim();
+        save(); closeModal(); render(); toast('Kelas diperbarui.', 'ok');
+        return;
+      }
+      let code = makeCode(6);
+      while (db.classes.some((c) => c.code === code)) code = makeCode(6);
+      db.classes.push({
+        id: uid('c'), name: name, subject: (d.subject || '').trim() || 'Umum', teacherId: me().id,
+        school: me().school, year: (d.year || '').trim() || '2025/2026', semester: d.semester || 'Ganjil',
+        code: code, desc: (d.desc || '').trim(), createdAt: new Date().toISOString()
+      });
+      if (!save()) return;
+      closeModal(); state.view = 'classes'; render();
+      toast('Kelas dibuat. Kode: ' + code, 'ok');
+    },
+
+    async material(d, f) {
+      const cid = f.getAttribute('data-cid');
+      const id = f.getAttribute('data-id');
+      const existing = id ? db.materials.find((x) => x.id === id) : null;
+      const type = d.type || 'teks';
+      const title = (d.title || '').trim();
+      const url = type === 'video' ? (d.url_video || '').trim() : type === 'link' ? (d.url_link || '').trim() : '';
+      if (title.length < 3) return toast('Judul materi minimal 3 karakter.', 'error');
+      if ((type === 'link' || type === 'video') && !/^https?:\/\/.+/i.test(url)) return toast('URL harus diawali http:// atau https://', 'error');
+      if (type === 'teks' && (d.content || '').trim().length < 10) return toast('Isi materi minimal 10 karakter.', 'error');
+      let file = null;
+      if (type === 'file') {
+        try { file = await pickFile(f.querySelector('input[type=file]'), 'materials'); } catch (err) { console.error(err); return toast('Unggah materi gagal: ' + err.message, 'error'); }
+        if (!file && !(existing && existing.fileData)) return toast('Pilih berkas materi terlebih dahulu.', 'error');
+      }
+      const payload = {
+        classId: cid, type: type, chapter: (d.chapter || 'Materi').trim(), title: title,
+        content: type === 'teks' ? (d.content || '').trim() : (existing ? existing.content : ''),
+        url: url,
+        fileName: file ? file.name : (existing && type === 'file' ? existing.fileName : ''),
+        fileData: file ? file.data : (existing && type === 'file' ? existing.fileData : ''),
+        filePath: file ? file.path : (existing && type === 'file' ? existing.filePath : '')
+      };
+      if (existing) Object.assign(existing, payload);
+      else db.materials.push(Object.assign({ id: uid('m'), createdAt: new Date().toISOString() }, payload));
+      if (!save()) return;
+      closeModal(); render(); toast(existing ? 'Materi diperbarui.' : 'Materi ditambahkan.', 'ok');
+    },
+
+    async assignment(d) {
+      const cid = d.classId || (classesOf(me())[0] || {}).id;
+      if (!cid) return toast('Buat kelas dulu sebelum membuat tugas.', 'error');
+      const title = (d.title || '').trim();
+      if (title.length < 3) return toast('Judul tugas minimal 3 karakter.', 'error');
+      if (!d.dueDate) return toast('Tentukan batas waktu pengumpulan.', 'error');
+      if ((d.instructions || '').trim().length < 10) return toast('Instruksi minimal 10 karakter.', 'error');
+      let file; try { file = await pickFile(document.querySelector('#modal-root input[type=file]'), 'assignments'); } catch (err) { console.error(err); return toast('Unggah lampiran tugas gagal: ' + err.message, 'error'); }
+      db.assignments.push({
+        id: uid('a'), classId: cid, type: d.type || 'tugas', title: title,
+        instructions: (d.instructions || '').trim(), dueDate: d.dueDate,
+        fileName: file ? file.name : '', fileData: file ? file.data : '', filePath: file ? file.path : '', createdAt: new Date().toISOString()
+      });
+      if (!save()) return;
+      closeModal(); state.classId = cid; state.view = 'class'; state.classTab = 'tugas';
+      render(); toast('Tugas dipublikasikan ke siswa.', 'ok');
+    },
+
+    async submission(d, f) {
+      const aid = f.getAttribute('data-aid');
+      const a = db.assignments.find((x) => x.id === aid);
+      let file; try { file = await pickFile(f.querySelector('input[type=file]'), 'submissions'); } catch (err) { console.error(err); return toast('Unggah jawaban gagal: ' + err.message, 'error'); }
+      if (!file) return toast('Pilih berkas jawaban (PDF/JPG/PNG/DOCX).', 'error');
+      const existing = submissionOf(aid, me().id);
+      if (existing) {
+        existing.fileName = file.name; existing.fileData = file.data; existing.filePath = file.path;
+        existing.note = (d.note || '').trim(); existing.submittedAt = new Date().toISOString();
+      } else {
+        db.submissions.push({
+          id: uid('sb'), assignmentId: aid, studentId: me().id, fileName: file.name, fileData: file.data, filePath: file.path,
+          note: (d.note || '').trim(), submittedAt: new Date().toISOString(), score: null, feedback: '', gradedAt: null
+        });
+      }
+      if (!save()) return;
+      closeModal(); render();
+      toast(a && new Date().toISOString().slice(0, 10) > a.dueDate ? 'Terkumpul (terlambat). Guru akan menerima notifikasi di daftar pengumpulan.' : 'Tugas berhasil dikumpulkan.', 'ok');
+    },
+
+    grade(d, f) {
+      const sid = f.getAttribute('data-sid');
+      const s = db.submissions.find((x) => x.id === sid);
+      const score = Number(d.score);
+      if (isNaN(score) || score < 0 || score > 100) return toast('Nilai harus berupa angka 0–100.', 'error');
+      s.score = Math.round(score);
+      s.feedback = (d.feedback || '').trim();
+      s.gradedAt = new Date().toISOString();
+      if (!save()) return;
+      closeModal(); render(); toast('Nilai tersimpan.', 'ok');
+    },
+
+    session(d, f) {
+      const cid = f.getAttribute('data-cid');
+      const meeting = Number(d.meeting);
+      if (!meeting || meeting < 1) return toast('Nomor pertemuan tidak valid.', 'error');
+      if (db.sessions.some((s) => s.classId === cid && s.meeting === meeting)) return toast('Pertemuan ' + meeting + ' sudah ada. Pilih nomor lain.', 'error');
+      if (!d.topic) return toast('Topik pertemuan wajib diisi.', 'error');
+      const id = uid('at');
+      db.sessions.push({ id: id, classId: cid, meeting: meeting, date: d.date || todayISO(), topic: d.topic.trim(), records: {} });
+      if (!save()) return;
+      closeModal(); render(); attendanceSheet(id);
+    },
+
+    join(d) {
+      const code = (d.code || '').trim().toUpperCase();
+      if (code.length < 4) return toast('Kode kelas minimal 4 karakter.', 'error');
+      const cls = db.classes.find((c) => c.code.toUpperCase() === code);
+      if (!cls) return toast('Kode kelas tidak ditemukan. Periksa kembali.', 'error');
+      if (db.members.some((m) => m.classId === cls.id && m.studentId === me().id)) return toast('Kamu sudah tergabung di kelas ini.', 'error');
+      joinConfirm(cls);
+    }
+  };
+
+  /* --------------------------------------------------------------- actions */
+  const ACT = {
+    go(el) { state.view = el.getAttribute('data-view'); closeModal(); render(); window.scrollTo(0, 0); },
+    back() { state.view = 'classes'; state.classId = null; render(); },
+    'open-class'(el) { state.classId = el.getAttribute('data-id'); state.classTab = 'materi'; state.view = 'class'; render(); window.scrollTo(0, 0); },
+    'class-tab'(el) { state.classTab = el.getAttribute('data-tab'); render(); },
+    'auth-role'(el) { state.authRole = el.getAttribute('data-role'); render(); },
+    'auth-mode'(el) { state.authMode = el.getAttribute('data-mode'); render(); },
+    'guest-guide'() { state.guestGuide = true; render(); window.scrollTo(0, 0); },
+    'back-auth'() { state.guestGuide = false; render(); },
+    demo() { toast('Akun demo lokal tidak dapat digunakan untuk login Supabase.', 'info'); },
+    async logout() {
+      const { error } = await supabaseClient.auth.signOut();
+      if (error) return toast('Gagal keluar: ' + error.message, 'error');
+      clearSession();
+      state.view = 'dashboard';
+      render();
+      toast('Kamu sudah keluar.', 'ok');
+    },
+    copy(el) {
+      const text = el.getAttribute('data-text') || '';
+      const done = () => toast('Disalin: ' + text, 'ok');
+      const fallback = () => {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { toast('Gagal menyalin.', 'error'); }
+        ta.remove();
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(fallback);
+      else fallback();
+    },
+    'new-class'() { classModal(null); },
+    'edit-class'(el) { classModal(getClass(el.getAttribute('data-id'))); },
+    'del-class'(el) {
+      const id = el.getAttribute('data-id');
+      const cls = getClass(id);
+      confirmDialog('Hapus kelas?', 'Kelas "' + cls.name + '" beserta materi, tugas, absensi, dan nilainya akan dihapus permanen.', 'Hapus kelas', () => {
+        db.classes = db.classes.filter((c) => c.id !== id);
+        db.members = db.members.filter((m) => m.classId !== id);
+        db.materials = db.materials.filter((m) => m.classId !== id);
+        const aids = db.assignments.filter((a) => a.classId === id).map((a) => a.id);
+        db.assignments = db.assignments.filter((a) => a.classId !== id);
+        db.submissions = db.submissions.filter((s) => aids.indexOf(s.assignmentId) < 0);
+        db.sessions = db.sessions.filter((s) => s.classId !== id);
+        db.grades = db.grades.filter((g) => g.classId !== id);
+        save(); state.view = 'classes'; state.classId = null; render(); toast('Kelas dihapus.', 'ok');
+      });
+    },
+    'new-material'(el) { materialModal(el.getAttribute('data-cid')); },
+    'edit-material'(el) { const m = db.materials.find((x) => x.id === el.getAttribute('data-id')); if (m) materialModal(m.classId, m); },
+    'del-material'(el) {
+      const id = el.getAttribute('data-id');
+      confirmDialog('Hapus materi?', 'Materi ini akan dihapus dari kelas dan tidak bisa dibuka siswa lagi.', 'Hapus', () => {
+        db.materials = db.materials.filter((m) => m.id !== id);
+        save(); closeModal(); render(); toast('Materi dihapus.', 'ok');
+      });
+    },
+    'read-material'(el) {
+      const m = db.materials.find((x) => x.id === el.getAttribute('data-id'));
+      if (!m) return;
+      if (m.type === 'teks') {
+        openModal(modalHead(m.title, m.chapter + ' · materi teks') +
+          '<div class="modal-body"><div class="small" style="white-space:pre-wrap;color:#334155;line-height:1.75">' + esc(m.content) + '</div></div>' +
+          '<div class="modal-foot"><button class="btn ghost" data-act="close-modal">Tutup</button>' +
+          '<button class="btn soft" data-act="copy" data-text="' + esc(m.title) + '">' + icon('copy', 'sm') + 'Salin judul</button></div>', { wide: true });
+      } else if (m.type === 'file') {
+        if (m.fileData) openFile(m.fileName, m.fileData);
+        else { openModal(modalHead(m.title, 'Berkas materi') + '<div class="modal-body"><p class="small muted">Berkas contoh pada data dummy tidak menyertakan isi file. Unggah berkas baru untuk mencoba fitur ini.</p></div><div class="modal-foot"><button class="btn ghost" data-act="close-modal">Tutup</button></div>'); }
+      } else {
+        if (!m.url) return toast('Tautan belum diisi.', 'error');
+        window.open(m.url, '_blank', 'noopener');
+      }
+    },
+    'new-assignment'(el) { assignmentModal(el.getAttribute('data-cid')); },
+    'del-assignment'(el) {
+      const id = el.getAttribute('data-id');
+      confirmDialog('Hapus tugas?', 'Tugas beserta seluruh pengumpulan dan nilainya akan dihapus.', 'Hapus', () => {
+        db.assignments = db.assignments.filter((a) => a.id !== id);
+        db.submissions = db.submissions.filter((s) => s.assignmentId !== id);
+        save(); render(); toast('Tugas dihapus.', 'ok');
+      });
+    },
+    'open-subs'(el) { openSubs(el.getAttribute('data-id')); },
+    'grade-sub'(el) { gradeModal(el.getAttribute('data-id')); },
+    'submit-assignment'(el) { submitModal(el.getAttribute('data-id')); },
+    'open-assignment'(el) { openAssignmentDetail(el.getAttribute('data-id')); },
+    'new-session'(el) { sessionModal(el.getAttribute('data-cid')); },
+    'fill-attendance'(el) { attendanceSheet(el.getAttribute('data-id')); },
+    'all-present'() {
+      $$('#modal-root [data-att]').forEach((s) => { s.value = 'hadir'; });
+      toast('Semua siswa ditandai Hadir. Klik Simpan.', 'ok');
+    },
+    'save-attendance'(el) {
+      const s = db.sessions.find((x) => x.id === el.getAttribute('data-id'));
+      const recs = {};
+      let filled = 0;
+      $$('#modal-root [data-att]').forEach((sel) => { if (sel.value) { recs[sel.getAttribute('data-att')] = sel.value; filled++; } });
+      if (!filled) return toast('Isi minimal satu status kehadiran.', 'error');
+      s.records = recs;
+      save(); closeModal(); render(); toast('Absensi tersimpan (' + filled + ' siswa).', 'ok');
+    },
+    'join-class'() { joinModal(); },
+    'do-join'(el) {
+      const cls = getClass(el.getAttribute('data-id'));
+      if (!cls) return;
+      db.members.push({ id: uid('cm'), classId: cls.id, studentId: me().id, joinedAt: todayISO() });
+      save(); closeModal(); state.view = 'classes'; render();
+      toast('Berhasil bergabung ke ' + cls.name + '.', 'ok');
+    },
+    kick(el) {
+      const cid = el.getAttribute('data-cid'), sid = el.getAttribute('data-sid');
+      const st = db.users.find((u) => u.id === sid);
+      confirmDialog('Keluarkan siswa?', (st ? st.name : 'Siswa') + ' akan keluar dari kelas ini. Nilai dan absensinya tetap tersimpan.', 'Keluarkan', () => {
+        db.members = db.members.filter((m) => !(m.classId === cid && m.studentId === sid));
+        save(); render(); toast('Siswa dikeluarkan.', 'ok');
+      });
+    },
+    'export-grades'(el) {
+      const cls = getClass(el.getAttribute('data-cid'));
+      const period = cls.year + ' ' + cls.semester;
+      const rows = [['Nama', 'NISN/NIP', 'Rata Tugas', 'UTS', 'UAS', 'Nilai Akhir']];
+      studentsOf(cls.id).forEach((st) => {
+        const subs = db.submissions.filter((s) => s.studentId === st.id && s.score !== null && s.score !== undefined && ((db.assignments.find((a) => a.id === s.assignmentId) || {}).classId === cls.id));
+        const tugas = subs.length ? round(avg(subs.map((s) => s.score)), 1) : '';
+        const uts = gradeOf(st.id, cls.id, 'UTS', period);
+        const uas = gradeOf(st.id, cls.id, 'UAS', period);
+        const u = uts ? uts.score : '', a = uas ? uas.score : '';
+        const fin = (tugas !== '' && u !== '' && a !== '') ? round(tugas * 0.3 + u * 0.35 + a * 0.35, 1) : '';
+        rows.push([st.name, st.ident || '', tugas, u, a, fin]);
+      });
+      const csv = rows.map((r) => r.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+      downloadText('nilai-' + cls.name.replace(/\s+/g, '-').toLowerCase() + '.csv', '\ufeff' + csv, 'text/csv;charset=utf-8');
+      toast('CSV nilai diunduh.', 'ok');
+    },
+    print() { window.print(); },
+    'reset-demo'() {
+      confirmDialog('Reset data demo?', 'Semua akun, kelas, dan nilai yang kamu buat akan dihapus dan dikembalikan ke data awal.', 'Reset sekarang', () => { Store.reset(); });
+    },
+    'confirm-ok'() {
+      const cb = pendingConfirm;
+      pendingConfirm = null;
+      closeModal();
+      if (cb) cb();
+    }
+  };
+
+  /* --------------------------------------------------------------- events */
+  function render() {
+    const user = me();
+    const app = $('#app');
+    if (!authReady) {
+      app.innerHTML = '<div style="min-height:100vh;display:grid;place-items:center;color:#64748b">Memeriksa sesi akun...</div>';
+      return;
+    }
+    if (!user) { app.innerHTML = state.guestGuide ? guestGuidePage() : authPage(); return; }
+    if (authPending) {
+      const isStudent = me() && me().role === 'siswa';
+      app.innerHTML = '<div class="auth"><main class="auth-main"><div class="auth-card">' +
+        '<div class="brand"><div class="logo">' + icon('cap', 'lg') + '</div><div><div class="name">KelasKu</div><div class="sub">' + (isStudent ? 'Gabung kelas' : 'Status akun') + '</div></div></div>' +
+        (isStudent ? '<h2>Masukkan kode kelas</h2><p class="muted" style="margin:12px 0 20px">Minta kode kelas kepada guru. Setelah kode valid, sistem mendaftarkan akunmu ke sekolah dan kelas secara otomatis.</p>' +
+        '<form data-form="joinClass" novalidate><label class="field"><span>Kode kelas</span><input class="input mono" name="classCode" maxlength="12" placeholder="Contoh: FISIKA10" required style="text-transform:uppercase;letter-spacing:.12em;font-weight:700"></label><button class="btn primary block" type="submit">Gabung ke kelas</button></form>' : '<h2>Akun belum memiliki sekolah</h2><p class="muted" style="margin:12px 0 20px">' + esc(authPendingMessage) + '</p>') +
+        '<button class="btn ghost block" style="margin-top:10px" data-act="logout">Keluar</button></div></main></div>';
+      return;
+    }
+    app.innerHTML = appShell(user);
+  }
+
+  function onClick(e) {
+    const el = e.target.closest('[data-act]');
+    if (!el) return;
+    const act = el.getAttribute('data-act');
+    if (act === 'close-modal') {
+      if (el.classList.contains('modal-backdrop') && e.target !== el) return;
+      closeModal();
+      return;
+    }
+    const fn = ACT[act];
+    if (!fn) return;
+    if (el.tagName === 'A' && el.getAttribute('href') === '#') e.preventDefault();
+    e.preventDefault();
+    fn(el, e);
+  }
+
+  function onSubmit(e) {
+    const f = e.target;
+    const name = f.getAttribute('data-form');
+    if (!name) return;
+    e.preventDefault();
+    const fn = FORMS[name];
+    if (!fn) return;
+    const data = {};
+    new FormData(f).forEach((v, k) => { data[k] = typeof v === 'string' ? v : v; });
+    try {
+      Promise.resolve(fn(data, f)).catch((err) => {
+        console.error(err);
+        toast('Terjadi kesalahan: ' + (err && err.message ? err.message : err), 'error');
+      });
+    } catch (err) {
+      console.error(err);
+      toast('Terjadi kesalahan: ' + (err && err.message ? err.message : err), 'error');
+    }
+  }
+
+  function refreshFinalRow(tr, sid, cid) {
+    if (!tr) return;
+    const cls = getClass(cid);
+    const period = cls.year + ' ' + cls.semester;
+    const subs = db.submissions.filter((s) => s.studentId === sid && s.score !== null && s.score !== undefined && ((db.assignments.find((a) => a.id === s.assignmentId) || {}).classId === cid));
+    const tugas = subs.length ? round(avg(subs.map((s) => s.score)), 1) : null;
+    const uts = gradeOf(sid, cid, 'UTS', period);
+    const uas = gradeOf(sid, cid, 'UAS', period);
+    const u = uts ? uts.score : null, a = uas ? uas.score : null;
+    const fin = (tugas !== null && u !== null && a !== null) ? round(tugas * 0.3 + u * 0.35 + a * 0.35, 1) : null;
+    const badge = tr.querySelector('td:last-child .badge');
+    if (badge) {
+      badge.textContent = fin === null ? '—' : fin;
+      badge.className = 'badge ' + (fin === null ? 'gray' : scoreTone(fin));
+    }
+  }
+
+  function onChange(e) {
+    const el = e.target;
+    if (el.matches('select[data-act="pick-class"]')) { state.selClass = el.value; render(); return; }
+    if (el.matches('[data-grade]')) {
+      const sid = el.getAttribute('data-sid'), cid = el.getAttribute('data-cid'), type = el.getAttribute('data-grade');
+      const cls = getClass(cid);
+      const period = cls.year + ' ' + cls.semester;
+      let val = el.value === '' ? null : Number(el.value);
+      if (val !== null) { val = Math.max(0, Math.min(100, Math.round(val))); el.value = val; }
+      const g = gradeOf(sid, cid, type, period);
+      if (val === null) { if (g) db.grades = db.grades.filter((x) => x.id !== g.id); }
+      else if (g) { g.score = val; }
+      else { db.grades.push({ id: uid('gr'), studentId: sid, classId: cid, type: type, period: period, score: val, createdAt: new Date().toISOString() }); }
+      save();
+      refreshFinalRow(el.closest('tr'), sid, cid);
+      toast('Nilai ' + type + ' tersimpan.', 'ok');
+      return;
+    }
+    if (el.matches('select[data-mat]')) {
+      ['teks', 'file', 'link', 'video'].forEach((k) => {
+        const box = document.getElementById('mt-' + k);
+        if (box) box.style.display = k === el.value ? '' : 'none';
+      });
+      return;
+    }
+    if (el.type === 'file') {
+      const drop = el.closest('.file-drop');
+      const span = drop ? drop.querySelector('span') : null;
+      if (span && el.files && el.files[0]) span.textContent = '📎 ' + el.files[0].name;
+    }
+  }
+
+  document.addEventListener('click', onClick);
+  document.addEventListener('submit', onSubmit);
+  document.addEventListener('change', onChange);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+  // Prasyarat backend: RPC join_class_by_code dan bucket privat kelasku-files beserta Storage policies harus dibuat di Supabase.
+  // Pulihkan sesi Supabase saat halaman dibuka ulang.
+  supabaseClient.auth.onAuthStateChange((event, authSession) => {
+    if (event === 'SIGNED_OUT') {
+      clearSession();
+      authReady = true;
+      render();
+    } else if (authSession && authSession.user && !session) {
+      setSession(authSession.user.id);
+    }
+  });
+  restoreSupabaseSession();
+
+  // Ekspos minimal untuk debugging di console (tanpa password).
+  window.KelasKu = { reset: Store.reset, db: () => db };
+})();
+</script>
+</body>
+</html>
