@@ -540,9 +540,17 @@ details.sqlbox[open] summary{margin-bottom:8px}
       try { const raw = localStorage.getItem(LS_DB); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
     },
     save(db) {
-      try { localStorage.setItem(LS_DB, JSON.stringify(db)); return true; }
-      catch (e) { toast('Penyimpanan browser penuh. Hapus file besar atau gunakan file yang lebih kecil.', 'error'); return false; }
-    },
+  try {
+    const serialized = JSON.stringify(db);
+    console.log('Ukuran LS_DB (KB):', Math.round(serialized.length / 1024));
+    localStorage.setItem(LS_DB, serialized);
+    return true;
+  } catch (e) {
+    console.error('Store.save gagal:', e.name, e.message, e);
+    toast('Penyimpanan browser penuh. Hapus file besar atau gunakan file yang lebih kecil.', 'error');
+    return false;
+  }
+},
     reset() {
       localStorage.removeItem(LS_DB);
       localStorage.removeItem(LS_SESS);
