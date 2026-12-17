@@ -725,8 +725,186 @@ details.sqlbox[open] summary{margin-bottom:8px}
   };
 
   const me = () => (session ? db.users.find((u) => u.id === session.userId) || null : null);
-  const save = () => Store.save(db);
+
+  // Supabase data-sync layer. localStorage tetap dipakai sebagai cache/offline fallback.
+  let cloudReady = false;
+  let cloudBusy = false;
+  let cloudQueue = Promise.resolve();
+  let activeMemberships = [];
+  let classMemberships = [];
+  let cloudClassIds = {};
+  let cloudMaterialIds = {};
+  let cloudAssignmentIds = {};
+  let cloudSessionIds = {};
+  let cloudGradeIds = {};
+  try {
+    cloudClassIds = JSON.parse(localStorage.getItem('kelasku.map.classes') || '{}');
+    cloudMaterialIds = JSON.parse(localStorage.getItem('kelasku.map.materials') || '{}');
+    cloudAssignmentIds = JSON.parse(localStorage.getItem('kelasku.map.assignments') || '{}');
+    cloudSessionIds = JSON.parse(localStorage.getItem('kelasku.map.sessions') || '{}');
+    cloudGradeIds = JSON.parse(localStorage.getItem('kelasku.map.grades') || '{}');
+  } catch (_) {}
+  const saveMaps = () => {
+    localStorage.setItem('kelasku.map.classes', JSON.stringify(cloudClassIds));
+    localStorage.setItem('kelasku.map.materials', JSON.stringify(cloudMaterialIds));
+    localStorage.setItem('kelasku.map.assignments', JSON.stringify(cloudAssignmentIds));
+    localStorage.setItem('kelasku.map.sessions', JSON.stringify(cloudSessionIds));
+    localStorage.setItem('kelasku.map.grades', JSON.stringify(cloudGradeIds));
+  };
+  const isUuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(v || ''));
+  const remoteId = (kind, id) => ({ classes: cloudClassIds, materials: cloudMaterialIds, assignments: cloudAssignmentIds, sessions: cloudSessionIds, grades: cloudGradeIds }[kind][id] || (isUuid(id) ? id : null));
+  const ownMembership = (schoolId) => activeMemberships.find(m => (!schoolId || m.school_id === schoolId) && ['school_owner','school_admin','teacher'].includes(m.role)) || activeMemberships.find(m => !schoolId || m.school_id === schoolId);
+  const studentMembership = (userId, schoolId) => activeMemberships.find(m => m.user_id === userId && (!schoolId || m.school_id === schoolId));
+  const save = () => {
+    const ok = Store.save(db);
+    if (ok && cloudReady) {
+      cloudQueue = cloudQueue.then(() => pushCloudData()).catch(err => {
+        console.error('Sinkronisasi KelasKu gagal:', err);
+        toast('Data tersimpan di perangkat, tetapi sinkronisasi Supabase gagal: ' + (err.message || 'periksa koneksi/izin database.'), 'error');
+      });
+    }
+    return ok;
+  };
   const setSession = (userId) => { session = { userId: userId }; };
+
+  function assertCloud(result, label) {
+    if (result && result.error) throw new Error((label || 'Supabase') + ': ' + result.error.message);
+    return result ? result.data : null;
+  }
+
+  async function loadCloudData(currentUser, memberships) {
+    const memberIds = (memberships || []).map(m => m.id);
+    const schoolById = {};
+    (memberships || []).forEach(m => { if (m.schools) schoolById[m.school_id] = m.schools.name; });
+    const isTeacher = currentUser.role === 'guru';
+    let classes = [];
+    if (isTeacher) {
+      const mine = ownMembership();
+      if (mine) classes = assertCloud(await supabaseClient.from('classes').select('*').eq('created_by', mine.id).eq('is_active', true), 'Memuat kelas') || [];
+    } else if (memberIds.length) {
+      const cm = assertCloud(await supabaseClient.from('class_members').select('class_id, classes(*)').in('membership_id', memberIds), 'Memuat keanggotaan kelas') || [];
+      classes = cm.map(x => x.classes).filter(Boolean);
+    }
+    const classIds = [...new Set(classes.map(c => c.id))];
+    const [materials, assignments, classMembers, sessions, grades] = await Promise.all([
+      classIds.length ? supabaseClient.from('materials').select('*').in('class_id', classIds) : Promise.resolve({data:[],error:null}),
+      classIds.length ? supabaseClient.from('assignments').select('*').in('class_id', classIds) : Promise.resolve({data:[],error:null}),
+      classIds.length ? supabaseClient.from('class_members').select('id,class_id,membership_id,joined_at,school_memberships(id,user_id,school_id,role,status,profiles(full_name,email))').in('class_id', classIds) : Promise.resolve({data:[],error:null}),
+      classIds.length ? supabaseClient.from('attendance_sessions').select('*').in('class_id', classIds) : Promise.resolve({data:[],error:null}),
+      classIds.length ? supabaseClient.from('grades').select('*').in('class_id', classIds) : Promise.resolve({data:[],error:null})
+    ]);
+    const mats = assertCloud({data:materials.data,error:materials.error}, 'Memuat materi') || [];
+    const asgs = assertCloud({data:assignments.data,error:assignments.error}, 'Memuat tugas') || [];
+    const cms = assertCloud({data:classMembers.data,error:classMembers.error}, 'Memuat anggota kelas') || [];
+    const ats = assertCloud({data:sessions.data,error:sessions.error}, 'Memuat absensi') || [];
+    const grs = assertCloud({data:grades.data,error:grades.error}, 'Memuat nilai') || [];
+
+    const userMap = new Map([[currentUser.id, currentUser]]);
+    const membershipMap = new Map();
+    classMemberships = [];
+    (memberships || []).forEach(m => membershipMap.set(m.id, m));
+    cms.forEach(cm => { if (cm.school_memberships) { membershipMap.set(cm.membership_id, cm.school_memberships); classMemberships.push(cm.school_memberships); } });
+    const otherUserIds = [...new Set([...membershipMap.values()].map(m => m.user_id).filter(id => id && id !== currentUser.id))];
+    if (otherUserIds.length) {
+      const profs = assertCloud(await supabaseClient.from('profiles').select('id,full_name,email').in('id', otherUserIds), 'Memuat profil siswa') || [];
+      profs.forEach(p => userMap.set(p.id, {id:p.id,name:p.full_name || p.email || 'Siswa',email:p.email || '',role:'siswa',school:'',createdAt:''}));
+    }
+    const classRows = classes.map(c => ({id:c.id,name:c.name,subject:c.subject || 'Umum',teacherId:currentUser.role==='guru'?currentUser.id:(c.created_by || ''),school:schoolById[c.school_id] || currentUser.school,year:c.school_year || '',semester:c.semester || '',code:c.class_code,desc:c.description || '',createdAt:c.created_at}));
+    const memberRows = cms.map(cm => {
+      const m = cm.school_memberships || membershipMap.get(cm.membership_id);
+      if (m && m.user_id && !userMap.has(m.user_id)) userMap.set(m.user_id,{id:m.user_id,name:(m.profiles && m.profiles.full_name) || 'Siswa',email:(m.profiles && m.profiles.email) || '',role:'siswa',school:schoolById[m.school_id] || '',createdAt:''});
+      return m ? {id:cm.id,classId:cm.class_id,studentId:m.user_id,joinedAt:cm.joined_at} : null;
+    }).filter(Boolean);
+    const remoteSubs = classIds.length ? assertCloud(await supabaseClient.from('submissions').select('*').in('assignment_id', asgs.map(a=>a.id)), 'Memuat pengumpulan') || [] : [];
+    const subs = remoteSubs.map(s => {
+      const m = membershipMap.get(s.student_membership_id);
+      return {id:s.id,assignmentId:s.assignment_id,studentId:m ? m.user_id : currentUser.id,fileName:s.file_name || '',fileData:'',submissionUrl:s.submission_url || '',submissionType:s.submission_type || (s.submission_url?'link':'file'),note:s.note || s.answer_text || '',submittedAt:s.submitted_at,score:s.score === null ? null : Number(s.score),feedback:s.teacher_feedback || '',gradedAt:s.graded_at};
+    });
+    const records = ats.length ? assertCloud(await supabaseClient.from('attendance_records').select('*').in('session_id', ats.map(x=>x.id)), 'Memuat rekap absensi') || [] : [];
+    const sessionRows = ats.map(a => {
+      const rec = {};
+      records.filter(r=>r.session_id===a.id).forEach(r => { const m=membershipMap.get(r.student_membership_id); if(m) rec[m.user_id] = ({present:'hadir',sick:'sakit',permitted:'izin',absent:'alfa',late:'hadir'})[r.status] || 'alfa'; });
+      return {id:a.id,classId:a.class_id,meeting:a.meeting_number || 1,date:a.meeting_date,topic:a.title || a.notes || '',records:rec};
+    });
+    const gradeRows = grs.map(g => { const m=membershipMap.get(g.student_membership_id); return {id:g.id,studentId:m?m.user_id:currentUser.id,classId:g.class_id,type:g.grade_type || g.title || 'Nilai',period:g.period || '',score:Number(g.score),createdAt:g.created_at}; });
+    db.users = [...userMap.values()];
+    db.classes = classRows;
+    db.members = memberRows;
+    db.materials = mats.map(m=>({id:m.id,classId:m.class_id,type:m.material_type || 'teks',chapter:m.chapter || 'Materi',title:m.title,content:m.content || m.description || '',url:m.url || '',fileName:m.file_name || '',fileData:'',createdAt:m.created_at}));
+    db.assignments = asgs.map(a=>({id:a.id,classId:a.class_id,type:a.assignment_type || 'tugas',title:a.title,instructions:a.instructions || a.description || '',dueDate:a.due_date || (a.due_at || '').slice(0,10),attachmentUrl:a.attachment_url || '',fileName:a.file_name || '',fileData:'',createdAt:a.created_at}));
+    db.submissions = subs;
+    db.sessions = sessionRows;
+    db.grades = gradeRows;
+    saveMaps();
+    Store.save(db);
+  }
+
+  async function pushCloudData() {
+    if (!cloudReady || !me()) return;
+    const user = me();
+    const membership = ownMembership();
+    // Students can submit work even before joining a class; other writes need membership.
+    const classRows = db.classes.filter(c => c.teacherId === user.id);
+    for (const c of classRows) {
+      let id = remoteId('classes', c.id);
+      const payload = {school_id: membership && membership.school_id, name:c.name, description:c.desc || '', class_code:c.code, created_by:membership && membership.id, is_active:true, school_year:c.year || null, semester:c.semester || null};
+      if (!payload.school_id || !payload.created_by) continue;
+      let q = id ? supabaseClient.from('classes').update(payload).eq('id',id).select('id').single() : supabaseClient.from('classes').insert(payload).select('id').single();
+      const row = assertCloud(await q, 'Menyimpan kelas');
+      if (row) cloudClassIds[c.id] = row.id;
+    }
+    saveMaps();
+    if (user.role === 'guru') for (const m of db.materials) {
+      const cid = remoteId('classes',m.classId); if (!cid || !membership) continue;
+      const id = remoteId('materials',m.id);
+      const payload = {class_id:cid,title:m.title,description:m.content || '',content:m.content || '',is_published:true,created_by:membership.id,material_type:m.type || 'teks',chapter:m.chapter || null,url:m.url || null,file_name:m.fileName || null};
+      const q = id ? supabaseClient.from('materials').update(payload).eq('id',id).select('id').single() : supabaseClient.from('materials').insert(payload).select('id').single();
+      const row = assertCloud(await q, 'Menyimpan materi'); if(row) cloudMaterialIds[m.id]=row.id;
+    }
+    if (user.role === 'guru') for (const a of db.assignments) {
+      const cid = remoteId('classes',a.classId); if (!cid || !membership) continue;
+      const id = remoteId('assignments',a.id);
+      const payload = {class_id:cid,title:a.title,description:a.instructions || '',instructions:a.instructions || '',due_at:a.dueDate ? new Date(a.dueDate+'T23:59:00').toISOString() : null,due_date:a.dueDate || null,is_published:true,created_by:membership.id,assignment_type:a.type || 'tugas',attachment_url:a.attachmentUrl || null,file_name:a.fileName || null};
+      const q = id ? supabaseClient.from('assignments').update(payload).eq('id',id).select('id').single() : supabaseClient.from('assignments').insert(payload).select('id').single();
+      const row = assertCloud(await q, 'Menyimpan tugas'); if(row) cloudAssignmentIds[a.id]=row.id;
+    }
+    saveMaps();
+    // Refresh active memberships, including membership created by the join-class RPC.
+    const fresh = assertCloud(await supabaseClient.from('school_memberships').select('id,school_id,user_id,role,status').eq('user_id',user.id).eq('status','active'), 'Memuat keanggotaan') || [];
+    activeMemberships = fresh;
+    for (const s of db.submissions.filter(x=>x.studentId===user.id)) {
+      const aid = remoteId('assignments',s.assignmentId); const a=db.assignments.find(x=>x.id===s.assignmentId);
+      const sm = studentMembership(user.id, a ? (db.classes.find(c=>c.id===a.classId)||{}).schoolId : null) || activeMemberships.find(x=>x.role==='student');
+      if (!aid || !sm) continue;
+      const payload={assignment_id:aid,student_membership_id:sm.id,answer_text:s.note || null,submission_url:s.submissionUrl || null,file_name:s.fileName || null,submission_type:s.submissionType || 'file',note:s.note || null,score:s.score === undefined ? null : s.score,max_score:100,submitted_at:s.submittedAt || new Date().toISOString(),status:'submitted',teacher_feedback:s.feedback || null};
+      assertCloud(await supabaseClient.from('submissions').upsert(payload,{onConflict:'assignment_id,student_membership_id'}), 'Menyimpan pengumpulan');
+    }
+    // Attendance and grades are synchronized by staff membership.
+    if (user.role === 'guru' && membership) {
+      const allSchoolMemberships = [...activeMemberships, ...classMemberships];
+      for (const a of db.sessions) {
+        const cid=remoteId('classes',a.classId); if(!cid) continue;
+        const id=remoteId('sessions',a.id);
+        const payload={class_id:cid,title:a.topic || ('Pertemuan '+a.meeting),meeting_date:a.date,notes:a.topic || '',is_open:false,created_by:membership.id,meeting_number:a.meeting || 1};
+        const q=id ? supabaseClient.from('attendance_sessions').update(payload).eq('id',id).select('id').single() : supabaseClient.from('attendance_sessions').insert(payload).select('id').single();
+        const row=assertCloud(await q,'Menyimpan sesi absensi'); if(row) cloudSessionIds[a.id]=row.id;
+        for (const [studentId,status] of Object.entries(a.records || {})) {
+          const cls=db.classes.find(c=>c.id===a.classId); const sm=allSchoolMemberships.find(x=>x.user_id===studentId && (!cls || x.school_id===membership.school_id));
+          if(!sm || !row) continue;
+          const st=({hadir:'present',sakit:'sick',izin:'permitted',alfa:'absent'})[status] || 'absent';
+          assertCloud(await supabaseClient.from('attendance_records').upsert({session_id:row.id,student_membership_id:sm.id,status:st,recorded_by:membership.id},{onConflict:'session_id,student_membership_id'}),'Menyimpan absensi');
+        }
+      }
+      for (const g of db.grades) {
+        const cid=remoteId('classes',g.classId); const sm=allSchoolMemberships.find(x=>x.user_id===g.studentId && x.school_id===membership.school_id); if(!cid || !sm) continue;
+        const id=remoteId('grades',g.id);
+        const payload={class_id:cid,student_membership_id:sm.id,title:g.type+' '+(g.period || ''),grade_type:g.type,period:g.period || null,score:Number(g.score),max_score:100,created_by:membership.id};
+        const q=id ? supabaseClient.from('grades').update(payload).eq('id',id).select('id').single() : supabaseClient.from('grades').insert(payload).select('id').single();
+        const row=assertCloud(await q,'Menyimpan nilai'); if(row) cloudGradeIds[g.id]=row.id;
+      }
+    }
+    saveMaps();
+  }
   const clearSession = () => { session = null; authPending = false; authPendingMessage = ''; };
 
   function makeSchoolSlug(name) {
@@ -795,6 +973,31 @@ details.sqlbox[open] summary{margin-bottom:8px}
     if (existingIndex >= 0) db.users[existingIndex] = Object.assign({}, db.users[existingIndex], appUser);
     else db.users.push(appUser);
     save();
+    const localSnapshot = JSON.parse(JSON.stringify(db));
+    activeMemberships = memberships || [];
+    try {
+      await loadCloudData(appUser, activeMemberships);
+      // Pertahankan data lokal milik akun yang sedang login agar dapat dimigrasikan.
+      if (appUser.role === 'guru') {
+        const localClasses = (localSnapshot.classes || []).filter(c => c.teacherId === appUser.id);
+        const localClassIds = localClasses.map(c => c.id);
+        const mergeById = (target, rows) => rows.forEach(row => { if (!target.some(x => x.id === row.id)) target.push(row); });
+        mergeById(db.classes, localClasses);
+        mergeById(db.materials, (localSnapshot.materials || []).filter(x => localClassIds.includes(x.classId)));
+        mergeById(db.assignments, (localSnapshot.assignments || []).filter(x => localClassIds.includes(x.classId)));
+        mergeById(db.sessions, (localSnapshot.sessions || []).filter(x => localClassIds.includes(x.classId)));
+        mergeById(db.grades, (localSnapshot.grades || []).filter(x => localClassIds.includes(x.classId)));
+      } else {
+        const localSubmissions = (localSnapshot.submissions || []).filter(x => x.studentId === appUser.id);
+        localSubmissions.forEach(row => { const i=db.submissions.findIndex(x=>x.assignmentId===row.assignmentId && x.studentId===row.studentId); if(i<0) db.submissions.push(row); });
+      }
+      cloudReady = true;
+      await pushCloudData();
+    } catch (cloudError) {
+      cloudReady = false;
+      console.error('Gagal memuat data KelasKu dari Supabase:', cloudError);
+      toast('Akun berhasil masuk, tetapi data cloud belum termuat: ' + (cloudError.message || 'periksa kebijakan RLS.'), 'error');
+    }
 
     // Siswa boleh masuk ke beranda umum tanpa keanggotaan sekolah/kelas.
     // Login guru tetap mengikuti alur keanggotaan sekolah yang sudah ada.
@@ -2670,13 +2873,24 @@ async submission(d, f) {
       closeModal(); render(); attendanceSheet(id);
     },
 
-    join(d) {
+    async join(d) {
       const code = (d.code || '').trim().toUpperCase();
       if (code.length < 4) return toast('Kode kelas minimal 4 karakter.', 'error');
-      const cls = db.classes.find((c) => c.code.toUpperCase() === code);
-      if (!cls) return toast('Kode kelas tidak ditemukan. Periksa kembali.', 'error');
-      if (db.members.some((m) => m.classId === cls.id && m.studentId === me().id)) return toast('Kamu sudah tergabung di kelas ini.', 'error');
-      joinConfirm(cls);
+      if (!me() || me().role !== 'siswa') return toast('Hanya akun siswa yang dapat bergabung ke kelas.', 'error');
+      try {
+        const result = await supabaseClient.rpc('join_class_by_code', {p_class_code:code});
+        if (result.error) throw result.error;
+        const fresh = await supabaseClient.from('school_memberships').select('id,school_id,user_id,role,status,schools(name)').eq('user_id',me().id).eq('status','active');
+        if (fresh.error) throw fresh.error;
+        activeMemberships = fresh.data || [];
+        await loadCloudData(me(), activeMemberships);
+        cloudReady = true;
+        closeModal(); state.view='classes'; render();
+        toast('Berhasil bergabung ke kelas. Data kelas sudah tersinkronisasi.', 'ok');
+      } catch (err) {
+        console.error('Gagal bergabung ke kelas:',err);
+        toast(err.message || 'Gagal bergabung. Periksa kode kelas dan kebijakan database.','error');
+      }
     }
   };
 
@@ -2942,6 +3156,9 @@ async submission(d, f) {
   // Pulihkan sesi Supabase saat halaman dibuka ulang.
   supabaseClient.auth.onAuthStateChange((event, authSession) => {
     if (event === 'SIGNED_OUT') {
+      cloudReady = false;
+      activeMemberships = [];
+      classMemberships = [];
       clearSession();
       authReady = true;
       render();
@@ -2952,7 +3169,7 @@ async submission(d, f) {
   restoreSupabaseSession();
 
   // Ekspos minimal untuk debugging di console (tanpa password).
-  window.KelasKu = { reset: Store.reset, db: () => db };
+  window.KelasKu = { reset: Store.reset, db: () => db, sync: () => pushCloudData() };
 })();
 </script>
 </body>
