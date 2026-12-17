@@ -14,7 +14,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>KelasKu — LMS Terpadu Guru &amp; Siswa</title>
-<meta name="description" content="KelasKu adalah Learning Management System ringan untuk sekolah dan universitas: multi-sekolah, kode kelas unik, materi, tugas, absensi, dan nilai dalam satu tempat." />
+<meta name="description" content="KelasKu adalah Learning Management System ringan untuk sekolah: multi-sekolah, kode kelas unik, materi, tugas, absensi, dan nilai dalam satu tempat." />
 <meta name="theme-color" content="#4f46e5" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1918,21 +1918,90 @@ details.sqlbox[open] summary{margin-bottom:8px}
       '<button class="btn primary" type="submit">' + (editing ? 'Simpan perubahan' : 'Simpan materi') + '</button></div></form>');
   }
 
-  function assignmentModal(cid) {
-    const my = classesOf(me());
-    const opts = my.map((c) => '<option value="' + c.id + '"' + (c.id === cid ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('');
-    openModal('<form data-form="assignment">' +
-      modalHead('Buat tugas / PR', 'Tentukan instruksi, lampiran, dan tenggat waktu') +
-      '<div class="modal-body">' +
-      (my.length > 1 ? '<label class="field"><span>Kelas</span><select class="select" name="classId">' + opts + '</select></label>' : '<input type="hidden" name="classId" value="' + (cid || '') + '">') +
-      '<div class="row"><label class="field"><span>Kategori</span><select class="select" name="type"><option value="tugas">Tugas</option><option value="pr">PR (Pekerjaan Rumah)</option></select></label>' +
-      '<label class="field"><span>Batas waktu</span><input class="input" type="date" name="dueDate" value="' + rel(7) + '" required></label></div>' +
-      '<label class="field"><span>Judul</span><input class="input" name="title" placeholder="cth. Tugas 1 — Pengukuran" required></label>' +
-      '<label class="field"><span>Instruksi</span><textarea class="textarea" name="instructions" placeholder="Jelaskan langkah pengerjaan, format berkas, dan kriteria penilaian" required></textarea></label>' +
-      '<label class="field"><span>Lampiran soal <span class="hint">(opsional)</span></span><span class="file-drop"><input type="file" name="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"><span id="as-file-label">' + icon('upload', 'sm') + ' Pilih lampiran (tanpa batas 2 MB)</span></span></label>' +
-      '</div><div class="modal-foot"><button type="button" class="btn ghost" data-act="close-modal">Batal</button>' +
-      '<button class="btn primary" type="submit">Publikasikan</button></div></form>');
-  }
+  
+function assignmentModal(cid) {
+  const my = classesOf(me());
+  const opts = my.map((c) =>
+    '<option value="' + c.id + '"' +
+    (c.id === cid ? ' selected' : '') +
+    '>' + esc(c.name) + '</option>'
+  ).join('');
+
+  openModal(
+    '<form data-form="assignment">' +
+    modalHead(
+      'Buat tugas / PR',
+      'Tentukan instruksi, lampiran, dan tenggat waktu'
+    ) +
+
+    '<div class="modal-body">' +
+
+    (my.length > 1
+      ? '<label class="field"><span>Kelas</span>' +
+        '<select class="select" name="classId">' + opts +
+        '</select></label>'
+      : '<input type="hidden" name="classId" value="' + (cid || '') + '">'
+    ) +
+
+    '<div class="row">' +
+      '<label class="field"><span>Kategori</span>' +
+        '<select class="select" name="type">' +
+          '<option value="tugas">Tugas</option>' +
+          '<option value="pr">PR (Pekerjaan Rumah)</option>' +
+        '</select>' +
+      '</label>' +
+
+      '<label class="field"><span>Batas waktu</span>' +
+        '<input class="input" type="date" name="dueDate" value="' +
+        rel(7) + '" required>' +
+      '</label>' +
+    '</div>' +
+
+    '<label class="field"><span>Judul</span>' +
+      '<input class="input" name="title" ' +
+      'placeholder="cth. LKPD Pertemuan 1" required>' +
+    '</label>' +
+
+    '<label class="field"><span>Instruksi</span>' +
+      '<textarea class="textarea" name="instructions" ' +
+      'placeholder="Jelaskan langkah pengerjaan dan ketentuan tugas" required></textarea>' +
+    '</label>' +
+
+    '<label class="field">' +
+      '<span>Unggah lampiran soal (opsional)</span>' +
+      '<span class="file-drop">' +
+        '<input type="file" name="file" ' +
+        'accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">' +
+        '<span id="as-file-label">' +
+          icon('upload', 'sm') +
+          ' Pilih berkas dari perangkat' +
+        '</span>' +
+      '</span>' +
+    '</label>' +
+
+    '<label class="field">' +
+      '<span>Atau gunakan link lampiran</span>' +
+      '<input class="input" type="url" name="attachmentUrl" ' +
+      'placeholder="https://drive.google.com/...">' +
+      '<span class="hint">Masukkan link Google Drive, OneDrive, atau URL lainnya.</span>' +
+    '</label>' +
+
+    '<div class="callout info">' +
+      'Kamu dapat menggunakan berkas atau link sebagai lampiran. ' +
+      'Jika keduanya diisi, link akan diprioritaskan.' +
+    '</div>' +
+
+    '</div>' +
+
+    '<div class="modal-foot">' +
+      '<button type="button" class="btn ghost" data-act="close-modal">Batal</button>' +
+      '<button class="btn primary" type="submit">Publikasikan</button>' +
+    '</div>' +
+
+    '</form>'
+  );
+}
+
 
   function submitModal(aid) {
     const a = db.assignments.find((x) => x.id === aid);
@@ -1973,6 +2042,7 @@ details.sqlbox[open] summary{margin-bottom:8px}
     const a = db.assignments.find((x) => x.id === aid);
     const cls = getClass(a.classId);
     const students = studentsOf(cls.id);
+    
     const rows = students.map((st) => {
       const sub = submissionOf(aid, st.id);
       const status = sub ? (sub.score !== null && sub.score !== undefined ? '<span class="badge ok">Dinilai</span>' : '<span class="badge warn">Terkumpul</span>') : '<span class="badge danger">Belum</span>';
@@ -1986,7 +2056,24 @@ details.sqlbox[open] summary{margin-bottom:8px}
         '<td style="text-align:right">' + (sub ? '<button class="btn sm soft" data-act="grade-sub" data-id="' + sub.id + '">Nilai</button>' : '<span class="tiny muted">—</span>') + '</td></tr>';
     }).join('');
     openModal(modalHead(a.title, 'Pengumpulan · ' + cls.name + ' · tenggat ' + fmtDate(a.dueDate)) +
-      '<div class="modal-body" style="padding-top:12px">' +
+      
+'<div class="modal-body" style="padding-top:12px">' +
+
+(a.attachmentUrl
+  ? '<div class="callout info" style="margin-bottom:12px">' +
+      '<b>Lampiran tugas:</b> ' +
+      '<a href="' + esc(a.attachmentUrl) +
+      '" target="_blank" rel="noopener noreferrer">' +
+      'Buka lampiran' +
+      '</a>' +
+    '</div>'
+  : '') +
+
+'<div class="inline" style="margin-bottom:12px">' +
+'<span class="badge brand">' +
+subsOf(aid).length + '/' + students.length +
+' terkumpul</span>' +
+
       '<div class="inline" style="margin-bottom:12px"><span class="badge brand">' + subsOf(aid).length + '/' + students.length + ' terkumpul</span>' +
       '<span class="badge ' + (subsOf(aid).filter((s) => s.score === null || s.score === undefined).length ? 'warn' : 'ok') + '">' + subsOf(aid).filter((s) => s.score === null || s.score === undefined).length + ' belum dinilai</span></div>' +
       '<div class="table-wrap"><table class="tbl"><thead><tr><th>Siswa</th><th>Status</th><th>Tanggal</th><th>Berkas</th><th class="num">Nilai</th><th></th></tr></thead><tbody>' +
@@ -2003,7 +2090,31 @@ details.sqlbox[open] summary{margin-bottom:8px}
       '<div class="inline" style="margin-bottom:12px"><span class="badge ' + st.tone + '">' + st.label + '</span>' +
       (st.sub ? '<span class="badge gray">Dikirim ' + fmtDateTime(st.sub.submittedAt) + '</span>' : '<span class="badge ' + (dayDiff(a.dueDate) < 0 ? 'danger' : 'gray') + '">' + (dayDiff(a.dueDate) < 0 ? 'Tenggat lewat' : dayDiff(a.dueDate) + ' hari lagi') + '</span>') + '</div>' +
       '<div class="callout info" style="white-space:pre-wrap;margin-bottom:12px">' + esc(a.instructions) + '</div>' +
-      (a.fileData ? '<div class="kv"><span class="k">Lampiran soal</span><span class="v">' + fileBtn(a.fileName, a.fileData) + '</span></div>' : '') +
+      
+(
+  a.attachmentUrl
+    ? '<div class="kv">' +
+        '<span class="k">Lampiran soal</span>' +
+        '<span class="v">' +
+          '<a class="btn sm soft" href="' +
+          esc(a.attachmentUrl) +
+          '" target="_blank" rel="noopener noreferrer">' +
+          icon('external-link', 'sm') +
+          ' Buka lampiran' +
+          '</a>' +
+        '</span>' +
+      '</div>'
+
+    : a.fileData
+      ? '<div class="kv">' +
+          '<span class="k">Lampiran soal</span>' +
+          '<span class="v">' +
+            fileBtn(a.fileName, a.fileData) +
+          '</span>' +
+        '</div>'
+      : ''
+) +
+
       (st.sub ? '<div class="divider"></div><div class="kv"><span class="k">Berkas jawabanmu</span><span class="v">' + fileBtn(st.sub.fileName, st.sub.fileData) + '</span></div>' +
         (st.sub.note ? '<div class="kv"><span class="k">Catatan</span><span class="v">' + esc(st.sub.note) + '</span></div>' : '') +
         (st.sub.score !== null && st.sub.score !== undefined
@@ -2253,23 +2364,64 @@ details.sqlbox[open] summary{margin-bottom:8px}
       closeModal(); render(); toast(existing ? 'Materi diperbarui.' : 'Materi ditambahkan.', 'ok');
     },
 
-    async assignment(d) {
-      const cid = d.classId || (classesOf(me())[0] || {}).id;
-      if (!cid) return toast('Buat kelas dulu sebelum membuat tugas.', 'error');
-      const title = (d.title || '').trim();
-      if (title.length < 3) return toast('Judul tugas minimal 3 karakter.', 'error');
-      if (!d.dueDate) return toast('Tentukan batas waktu pengumpulan.', 'error');
-      if ((d.instructions || '').trim().length < 10) return toast('Instruksi minimal 10 karakter.', 'error');
-      const file = await pickFile(document.querySelector('#modal-root input[type=file]'), 2);
-      db.assignments.push({
-        id: uid('a'), classId: cid, type: d.type || 'tugas', title: title,
-        instructions: (d.instructions || '').trim(), dueDate: d.dueDate,
-        fileName: file ? file.name : '', fileData: file ? file.data : '', createdAt: new Date().toISOString()
-      });
-      if (!save()) return;
-      closeModal(); state.classId = cid; state.view = 'class'; state.classTab = 'tugas';
-      render(); toast('Tugas dipublikasikan ke siswa.', 'ok');
-    },
+    
+async assignment(d, f) {
+  const cid = d.classId || (classesOf(me())[0] || {}).id;
+
+  if (!cid)
+    return toast('Buat kelas dulu sebelum membuat tugas.', 'error');
+
+  const title = (d.title || '').trim();
+  const instructions = (d.instructions || '').trim();
+  const attachmentUrl = (d.attachmentUrl || '').trim();
+
+  if (title.length < 3)
+    return toast('Judul tugas minimal 3 karakter.', 'error');
+
+  if (!d.dueDate)
+    return toast('Tentukan batas waktu pengumpulan.', 'error');
+
+  if (instructions.length < 10)
+    return toast('Instruksi minimal 10 karakter.', 'error');
+
+  // Validasi URL jika link diisi
+  if (attachmentUrl && !/^https?:\/\/.+/i.test(attachmentUrl)) {
+    return toast(
+      'Link harus diawali http:// atau https://',
+      'error'
+    );
+  }
+
+  // Baca file jika guru memilih lampiran dari perangkat
+  const fileInput = f.querySelector('input[type="file"]');
+  const file = attachmentUrl ? null : await pickFile(fileInput);
+
+  db.assignments.push({
+    id: uid('a'),
+    classId: cid,
+    type: d.type || 'tugas',
+    title: title,
+    instructions: instructions,
+    dueDate: d.dueDate,
+
+    // Data lampiran
+    attachmentUrl: attachmentUrl,
+    fileName: file ? file.name : '',
+    fileData: file ? file.data : '',
+
+    createdAt: new Date().toISOString()
+  });
+
+  if (!save()) return;
+
+  closeModal();
+  state.classId = cid;
+  state.view = 'class';
+  state.classTab = 'tugas';
+
+  render();
+  toast('Tugas berhasil dipublikasikan ke siswa.', 'ok');
+},
 
     async submission(d, f) {
       const aid = f.getAttribute('data-aid');
