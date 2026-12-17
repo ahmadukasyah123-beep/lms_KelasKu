@@ -772,15 +772,13 @@ details.sqlbox[open] summary{margin-bottom:8px}
       : (meta.account_role === 'siswa' ? 'siswa' : 'guru');
     const schoolName = membership && membership.schools
       ? membership.schools.name
-      : (meta.school_name || 'Menunggu persetujuan sekolah');
+      : (meta.school_name || (role === 'siswa' ? 'Belum bergabung ke kelas' : 'Menunggu persetujuan sekolah'));
     const appUser = {
       id: authUser.id,
       name: (profile && profile.full_name) || meta.full_name || authUser.email || 'Pengguna',
       email: authUser.email || '',
       role: role,
       school: schoolName,
-      schoolId: membership ? membership.school_id : null,
-      membershipId: membership ? membership.id : null,
       ident: meta.ident || '',
       createdAt: authUser.created_at || new Date().toISOString()
     };
@@ -790,10 +788,10 @@ details.sqlbox[open] summary{margin-bottom:8px}
     else db.users.push(appUser);
     save();
 
-    authPending = !membership;
-    authPendingMessage = role === 'siswa'
-      ? 'Akun berhasil dibuat, tetapi belum menjadi anggota sekolah. Minta guru atau admin sekolah menyetujui/menambahkan akun ini sebagai siswa.'
-      : 'Akun belum memiliki keanggotaan sekolah. Periksa nama sekolah pada pendaftaran atau hubungi administrator.';
+    // Siswa boleh masuk ke beranda umum tanpa keanggotaan sekolah/kelas.
+    // Login guru tetap mengikuti alur keanggotaan sekolah yang sudah ada.
+    authPending = role === 'guru' && !membership;
+    authPendingMessage = 'Akun guru belum memiliki keanggotaan sekolah. Periksa nama sekolah pada pendaftaran atau hubungi administrator.';
     authReady = true;
     render();
   }
@@ -927,7 +925,7 @@ details.sqlbox[open] summary{margin-bottom:8px}
       '<label class="field"><span>Nama lengkap</span><input class="input" name="name" placeholder="cth. Rani Puspita" required></label>' +
       '<label class="field"><span>Email</span><input class="input" name="email" type="email" placeholder="nama@email.com" required></label>' +
       '<label class="field"><span>NISN / NIP <span class="hint">(opsional)</span></span><input class="input" name="ident" inputmode="numeric" placeholder="0051234567"></label>' +
-      '<label class="field"><span>Nama sekolah / instansi ' + (role === 'guru' ? '' : '<span class="hint">(opsional; siswa bergabung dengan kode kelas)</span>') + '</span><input class="input" name="school" list="school-list" placeholder="cth. SMA Negeri 1 Bandung" ' + (role === 'guru' ? 'required' : '') + '>' +
+      '<label class="field"><span>Nama sekolah / instansi <span class="hint">(wajib untuk guru, opsional untuk siswa)</span></span><input class="input" name="school" list="school-list" placeholder="cth. SMA Negeri 1 Bandung">' +
       '<datalist id="school-list">' + db.schools.map((s) => '<option value="' + esc(s.name) + '">').join('') + '</datalist></label>' +
       '<div class="row">' +
       '<label class="field"><span>Password</span><input class="input" name="password" type="password" placeholder="min. 6 karakter" minlength="6" required></label>' +
@@ -1839,7 +1837,7 @@ details.sqlbox[open] summary{margin-bottom:8px}
       '<ol>' +
       '<li><b>Ganti akun demo</b> atau hapus data seed sebelum dipakai sekolah.</li>' +
       '<li><b>Aktifkan RLS</b> di semua tabel Supabase dan uji dengan akun siswa: pastikan ia tidak bisa melihat nilai siswa lain.</li>' +
-      '<li><b>Batas unggah file</b>: berkas diunggah ke Supabase Storage. Batas aktual mengikuti konfigurasi bucket dan kuota paket Supabase, bukan batas buatan 2 MB dari aplikasi.</li>' +
+      '<li><b>Batas unggah file</b>: pada versi demo, batas 2 MB pada aplikasi dihapus. Kapasitas aktual tetap mengikuti browser/LocalStorage; untuk berkas besar gunakan Supabase Storage.</li>' +
       '<li><b>Backup</b>: ekspor CSV nilai tiap akhir semester; Supabase menyediakan backup harian pada paket berbayar.</li>' +
       '<li><b>Privasi</b>: data anak di bawah umur termasuk data pribadi. Batasi akses, jangan tampilkan NISN di halaman publik, dan sediakan kebijakan privasi singkat.</li>' +
       '<li><b>Uji di HP</b>: buka alamat Netlify dari Android/iOS, cek tombol bawah, unggah file, dan tabel nilai tidak terpotong.</li>' +
@@ -1903,7 +1901,7 @@ details.sqlbox[open] summary{margin-bottom:8px}
       '</select></label></div>' +
       '<label class="field"><span>Judul materi</span><input class="input" name="title" placeholder="cth. Besaran &amp; Pengukuran" required value="' + esc(m ? m.title : '') + '"></label>' +
       '<div id="mt-teks" style="display:' + show('teks') + '"><label class="field"><span>Isi materi</span><textarea class="textarea" name="content" style="min-height:140px" placeholder="Tulis ringkasan materi, rumus, atau tautan latihan...">' + esc(m ? m.content : '') + '</textarea></label></div>' +
-      '<div id="mt-file" style="display:' + show('file') + '"><label class="field"><span>Berkas materi</span><span class="file-drop"><input type="file" name="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt"><span>' + icon('upload', 'sm') + ' Pilih berkas (Supabase Storage)</span></span></label>' +
+      '<div id="mt-file" style="display:' + show('file') + '"><label class="field"><span>Berkas materi</span><span class="file-drop"><input type="file" name="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt"><span>' + icon('upload', 'sm') + ' Pilih berkas (tanpa batas 2 MB)</span></span></label>' +
       (editing && m.fileName ? '<p class="tiny muted" style="margin-top:6px">Berkas saat ini: <b>' + esc(m.fileName) + '</b>. Biarkan kosong bila tidak diganti.</p>' : '') + '</div>' +
       '<div id="mt-link" style="display:' + show('link') + '"><label class="field"><span>URL tautan</span><input class="input" name="url_link" placeholder="https://..." value="' + esc(editing && type === 'link' ? m.url : '') + '"></label></div>' +
       '<div id="mt-video" style="display:' + show('video') + '"><label class="field"><span>URL video (YouTube/Drive)</span><input class="input" name="url_video" placeholder="https://youtube.com/watch?v=..." value="' + esc(editing && type === 'video' ? m.url : '') + '"></label></div>' +
@@ -1923,7 +1921,7 @@ details.sqlbox[open] summary{margin-bottom:8px}
       '<label class="field"><span>Batas waktu</span><input class="input" type="date" name="dueDate" value="' + rel(7) + '" required></label></div>' +
       '<label class="field"><span>Judul</span><input class="input" name="title" placeholder="cth. Tugas 1 — Pengukuran" required></label>' +
       '<label class="field"><span>Instruksi</span><textarea class="textarea" name="instructions" placeholder="Jelaskan langkah pengerjaan, format berkas, dan kriteria penilaian" required></textarea></label>' +
-      '<label class="field"><span>Lampiran soal <span class="hint">(opsional)</span></span><span class="file-drop"><input type="file" name="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"><span id="as-file-label">' + icon('upload', 'sm') + ' Pilih lampiran (Supabase Storage)</span></span></label>' +
+      '<label class="field"><span>Lampiran soal <span class="hint">(opsional)</span></span><span class="file-drop"><input type="file" name="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"><span id="as-file-label">' + icon('upload', 'sm') + ' Pilih lampiran (tanpa batas 2 MB)</span></span></label>' +
       '</div><div class="modal-foot"><button type="button" class="btn ghost" data-act="close-modal">Batal</button>' +
       '<button class="btn primary" type="submit">Publikasikan</button></div></form>');
   }
@@ -1939,7 +1937,7 @@ details.sqlbox[open] summary{margin-bottom:8px}
       '<p class="small muted" style="margin-bottom:12px;white-space:pre-wrap">' + esc(a.instructions) + '</p>' +
       (a.fileData ? '<div style="margin-bottom:12px">' + fileBtn(a.fileName, a.fileData) + '</div>' : '') +
       '<label class="field"><span>Berkas jawaban</span><span class="file-drop"><input type="file" name="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" required>' +
-      '<span id="sb-file-label">' + icon('upload', 'sm') + ' Pilih foto/PDF/dokumen (Supabase Storage)</span></span></label>' +
+      '<span id="sb-file-label">' + icon('upload', 'sm') + ' Pilih foto/PDF/dokumen (tanpa batas 2 MB)</span></span></label>' +
       '<label class="field"><span>Catatan untuk guru <span class="hint">(opsional)</span></span><textarea class="textarea" name="note" style="min-height:74px" placeholder="cth. Nomor 5 saya kerjakan dengan cara berbeda">' + esc(existing ? existing.note : '') + '</textarea></label>' +
       '</div><div class="modal-foot"><button type="button" class="btn ghost" data-act="close-modal">Batal</button>' +
       '<button class="btn primary" type="submit">' + (existing ? 'Perbarui pengumpulan' : 'Kirim jawaban') + '</button></div></form>');
@@ -2080,28 +2078,17 @@ details.sqlbox[open] summary{margin-bottom:8px}
   let pendingConfirm = null;
 
   /* ----------------------------------------------------------- file utils */
-  // Berkas diunggah ke bucket privat Supabase Storage; tidak disimpan sebagai data URL.
-  async function pickFile(input, category) {
-    const file = input && input.files && input.files[0];
-    if (!file) return null;
-    const { data: auth, error: authError } = await supabaseClient.auth.getUser();
-    if (authError || !auth.user) throw new Error('Sesi Supabase tidak ditemukan. Silakan login kembali.');
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-100) || 'file';
-    const path = auth.user.id + '/' + (category || 'uploads') + '/' + Date.now() + '-' + safeName;
-    const { data, error } = await supabaseClient.storage.from('kelasku-files').upload(path, file, {
-      cacheControl: '3600', upsert: false, contentType: file.type || 'application/octet-stream'
+  function pickFile(input) {
+    return new Promise((resolve) => {
+      const f = input && input.files && input.files[0];
+      if (!f) return resolve(null);
+      // Tidak ada batas buatan 2 MB. Ukuran tetap dibatasi kemampuan browser,
+      // kapasitas LocalStorage, dan/atau konfigurasi penyimpanan yang digunakan.
+      const r = new FileReader();
+      r.onload = () => resolve({ name: f.name, data: String(r.result), size: f.size, type: f.type });
+      r.onerror = () => { toast('Gagal membaca berkas. Coba berkas yang lebih kecil atau gunakan Storage.', 'error'); resolve(null); };
+      r.readAsDataURL(f);
     });
-    if (error) throw error;
-    const { data: signed, error: signedError } = await supabaseClient.storage.from('kelasku-files').createSignedUrl(data.path, 3600);
-    if (signedError) throw signedError;
-    return { name: file.name, data: signed.signedUrl, path: data.path };
-  }
-  async function refreshFileUrl(item) {
-    if (!item || !item.filePath) return item && item.fileData;
-    const { data, error } = await supabaseClient.storage.from('kelasku-files').createSignedUrl(item.filePath, 3600);
-    if (error) throw error;
-    item.fileData = data.signedUrl;
-    return item.fileData;
   }
   function dataUrlToBlob(dataUrl) {
     const parts = dataUrl.split(',');
@@ -2151,7 +2138,7 @@ details.sqlbox[open] summary{margin-bottom:8px}
           return toast('Akun ini terdaftar sebagai ' + user.role + '. Pilih tab yang sesuai.', 'error');
         }
         if (authPending) return toast(authPendingMessage, 'info');
-        toast('Selamat datang, ' + ((user && user.name) || email).split(' ')[0] + '!', 'ok');
+        toast(user && user.role === 'siswa' ? 'Selamat datang di beranda siswa, ' + user.name + '!' : 'Selamat datang, ' + ((user && user.name) || email).split(' ')[0] + '!', 'ok');
       } catch (err) {
         console.error(err);
         toast('Login berhasil, tetapi profil sekolah gagal dimuat: ' + (err.message || err), 'error');
@@ -2190,7 +2177,8 @@ details.sqlbox[open] summary{margin-bottom:8px}
       if (data && data.session && data.user) {
         try {
           await syncSupabaseUser(data.user);
-          if (authPending) toast(authPendingMessage, 'info');
+          if (role === 'siswa') toast('Akun siswa berhasil dibuat. Selamat datang di beranda KelasKu!', 'ok');
+          else if (authPending) toast(authPendingMessage, 'info');
           else toast('Akun berhasil dibuat dan sekolah berhasil disiapkan.', 'ok');
         } catch (err) {
           console.error(err);
@@ -2199,24 +2187,7 @@ details.sqlbox[open] summary{margin-bottom:8px}
       } else {
         authReady = true;
         render();
-        toast('Pendaftaran diterima. Periksa email untuk verifikasi, lalu masuk kembali.', 'ok');
-      }
-    },
-
-    async joinClass(d) {
-      const classCode = String(d.classCode || '').trim().toUpperCase();
-      if (!classCode) return toast('Masukkan kode kelas dari guru.', 'error');
-      try {
-        const { data, error } = await supabaseClient.rpc('join_class_by_code', { p_class_code: classCode });
-        if (error) throw error;
-        const { data: authData, error: authError } = await supabaseClient.auth.getUser();
-        if (authError || !authData.user) throw new Error('Sesi login tidak ditemukan.');
-        await syncSupabaseUser(authData.user);
-        if (authPending) throw new Error('Keanggotaan belum terbaca. Muat ulang halaman dan coba lagi.');
-        toast('Berhasil bergabung ke sekolah dan kelas.', 'ok');
-      } catch (err) {
-        console.error('Gagal bergabung:', err);
-        toast('Tidak dapat bergabung: ' + (err.message || err), 'error');
+        toast(role === 'siswa' ? 'Pendaftaran siswa berhasil diterima. Jika verifikasi email aktif, periksa email lalu login untuk masuk ke beranda siswa.' : 'Pendaftaran diterima. Periksa email untuk verifikasi, lalu masuk kembali.', 'ok');
       }
     },
 
@@ -2258,7 +2229,7 @@ details.sqlbox[open] summary{margin-bottom:8px}
       if (type === 'teks' && (d.content || '').trim().length < 10) return toast('Isi materi minimal 10 karakter.', 'error');
       let file = null;
       if (type === 'file') {
-        try { file = await pickFile(f.querySelector('input[type=file]'), 'materials'); } catch (err) { console.error(err); return toast('Unggah materi gagal: ' + err.message, 'error'); }
+        file = await pickFile(f.querySelector('input[type=file]'), 2);
         if (!file && !(existing && existing.fileData)) return toast('Pilih berkas materi terlebih dahulu.', 'error');
       }
       const payload = {
@@ -2266,8 +2237,7 @@ details.sqlbox[open] summary{margin-bottom:8px}
         content: type === 'teks' ? (d.content || '').trim() : (existing ? existing.content : ''),
         url: url,
         fileName: file ? file.name : (existing && type === 'file' ? existing.fileName : ''),
-        fileData: file ? file.data : (existing && type === 'file' ? existing.fileData : ''),
-        filePath: file ? file.path : (existing && type === 'file' ? existing.filePath : '')
+        fileData: file ? file.data : (existing && type === 'file' ? existing.fileData : '')
       };
       if (existing) Object.assign(existing, payload);
       else db.materials.push(Object.assign({ id: uid('m'), createdAt: new Date().toISOString() }, payload));
@@ -2282,11 +2252,11 @@ details.sqlbox[open] summary{margin-bottom:8px}
       if (title.length < 3) return toast('Judul tugas minimal 3 karakter.', 'error');
       if (!d.dueDate) return toast('Tentukan batas waktu pengumpulan.', 'error');
       if ((d.instructions || '').trim().length < 10) return toast('Instruksi minimal 10 karakter.', 'error');
-      let file; try { file = await pickFile(document.querySelector('#modal-root input[type=file]'), 'assignments'); } catch (err) { console.error(err); return toast('Unggah lampiran tugas gagal: ' + err.message, 'error'); }
+      const file = await pickFile(document.querySelector('#modal-root input[type=file]'), 2);
       db.assignments.push({
         id: uid('a'), classId: cid, type: d.type || 'tugas', title: title,
         instructions: (d.instructions || '').trim(), dueDate: d.dueDate,
-        fileName: file ? file.name : '', fileData: file ? file.data : '', filePath: file ? file.path : '', createdAt: new Date().toISOString()
+        fileName: file ? file.name : '', fileData: file ? file.data : '', createdAt: new Date().toISOString()
       });
       if (!save()) return;
       closeModal(); state.classId = cid; state.view = 'class'; state.classTab = 'tugas';
@@ -2296,15 +2266,15 @@ details.sqlbox[open] summary{margin-bottom:8px}
     async submission(d, f) {
       const aid = f.getAttribute('data-aid');
       const a = db.assignments.find((x) => x.id === aid);
-      let file; try { file = await pickFile(f.querySelector('input[type=file]'), 'submissions'); } catch (err) { console.error(err); return toast('Unggah jawaban gagal: ' + err.message, 'error'); }
+      const file = await pickFile(f.querySelector('input[type=file]'), 2);
       if (!file) return toast('Pilih berkas jawaban (PDF/JPG/PNG/DOCX).', 'error');
       const existing = submissionOf(aid, me().id);
       if (existing) {
-        existing.fileName = file.name; existing.fileData = file.data; existing.filePath = file.path;
+        existing.fileName = file.name; existing.fileData = file.data;
         existing.note = (d.note || '').trim(); existing.submittedAt = new Date().toISOString();
       } else {
         db.submissions.push({
-          id: uid('sb'), assignmentId: aid, studentId: me().id, fileName: file.name, fileData: file.data, filePath: file.path,
+          id: uid('sb'), assignmentId: aid, studentId: me().id, fileName: file.name, fileData: file.data,
           note: (d.note || '').trim(), submittedAt: new Date().toISOString(), score: null, feedback: '', gradedAt: null
         });
       }
@@ -2504,12 +2474,10 @@ details.sqlbox[open] summary{margin-bottom:8px}
     }
     if (!user) { app.innerHTML = state.guestGuide ? guestGuidePage() : authPage(); return; }
     if (authPending) {
-      const isStudent = me() && me().role === 'siswa';
       app.innerHTML = '<div class="auth"><main class="auth-main"><div class="auth-card">' +
-        '<div class="brand"><div class="logo">' + icon('cap', 'lg') + '</div><div><div class="name">KelasKu</div><div class="sub">' + (isStudent ? 'Gabung kelas' : 'Status akun') + '</div></div></div>' +
-        (isStudent ? '<h2>Masukkan kode kelas</h2><p class="muted" style="margin:12px 0 20px">Minta kode kelas kepada guru. Setelah kode valid, sistem mendaftarkan akunmu ke sekolah dan kelas secara otomatis.</p>' +
-        '<form data-form="joinClass" novalidate><label class="field"><span>Kode kelas</span><input class="input mono" name="classCode" maxlength="12" placeholder="Contoh: FISIKA10" required style="text-transform:uppercase;letter-spacing:.12em;font-weight:700"></label><button class="btn primary block" type="submit">Gabung ke kelas</button></form>' : '<h2>Akun belum memiliki sekolah</h2><p class="muted" style="margin:12px 0 20px">' + esc(authPendingMessage) + '</p>') +
-        '<button class="btn ghost block" style="margin-top:10px" data-act="logout">Keluar</button></div></main></div>';
+        '<div class="brand">' + icon('shield', 'lg') + '<div><div class="name">KelasKu</div><div class="sub">Status akun</div></div></div>' +
+        '<h2>Akun menunggu persetujuan sekolah</h2><p class="muted" style="margin:12px 0 20px">' + esc(authPendingMessage) + '</p>' +
+        '<button class="btn primary block" data-act="logout">Keluar</button></div></main></div>';
       return;
     }
     app.innerHTML = appShell(user);
@@ -2605,7 +2573,6 @@ details.sqlbox[open] summary{margin-bottom:8px}
   document.addEventListener('change', onChange);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
 
-  // Prasyarat backend: RPC join_class_by_code dan bucket privat kelasku-files beserta Storage policies harus dibuat di Supabase.
   // Pulihkan sesi Supabase saat halaman dibuka ulang.
   supabaseClient.auth.onAuthStateChange((event, authSession) => {
     if (event === 'SIGNED_OUT') {
