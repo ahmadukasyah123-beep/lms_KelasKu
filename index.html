@@ -2003,22 +2003,112 @@ function assignmentModal(cid) {
 }
 
 
-  function submitModal(aid) {
-    const a = db.assignments.find((x) => x.id === aid);
-    const existing = submissionOf(aid, me().id);
-    openModal('<form data-form="submission" data-aid="' + aid + '">' +
-      modalHead('Kumpulkan ' + typeLabel(a.type).toLowerCase(), a.title) +
-      '<div class="modal-body">' +
-      '<div class="callout ' + (dayDiff(a.dueDate) < 0 ? 'warn' : 'info') + '" style="margin-bottom:14px">' +
-      (dayDiff(a.dueDate) < 0 ? '<b>Sudah melewati tenggat</b> (' + fmtDate(a.dueDate) + '). Pengumpulan tetap diterima dan ditandai terlambat.' : 'Tenggat ' + fmtDate(a.dueDate) + ' · sisa ' + dayDiff(a.dueDate) + ' hari.') + '</div>' +
-      '<p class="small muted" style="margin-bottom:12px;white-space:pre-wrap">' + esc(a.instructions) + '</p>' +
-      (a.fileData ? '<div style="margin-bottom:12px">' + fileBtn(a.fileName, a.fileData) + '</div>' : '') +
-      '<label class="field"><span>Berkas jawaban</span><span class="file-drop"><input type="file" name="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" required>' +
-      '<span id="sb-file-label">' + icon('upload', 'sm') + ' Pilih foto/PDF/dokumen (maksimal 2 MB)</span></span></label>' +
-      '<label class="field"><span>Catatan untuk guru <span class="hint">(opsional)</span></span><textarea class="textarea" name="note" style="min-height:74px" placeholder="cth. Nomor 5 saya kerjakan dengan cara berbeda">' + esc(existing ? existing.note : '') + '</textarea></label>' +
-      '</div><div class="modal-foot"><button type="button" class="btn ghost" data-act="close-modal">Batal</button>' +
-      '<button class="btn primary" type="submit">' + (existing ? 'Perbarui pengumpulan' : 'Kirim jawaban') + '</button></div></form>');
-  }
+  
+function submitModal(aid) {
+  const a = db.assignments.find((x) => x.id === aid);
+  const existing = submissionOf(aid, me().id);
+
+  const currentMethod = existing
+    ? (existing.submissionUrl ? 'link' : 'file')
+    : 'file';
+
+  openModal(
+    '<form data-form="submission" data-aid="' + aid + '">' +
+    modalHead('Kumpulkan tugas', a.title) +
+
+    '<div class="modal-body">' +
+
+    '<div class="callout ' +
+    (dayDiff(a.dueDate) < 0 ? 'warn' : 'info') +
+    '" style="margin-bottom:14px">' +
+
+    (dayDiff(a.dueDate) < 0
+      ? '<b>Sudah melewati tenggat</b> (' +
+        fmtDate(a.dueDate) +
+        '). Pengumpulan tetap diterima dan ditandai terlambat.'
+      : 'Tenggat ' + fmtDate(a.dueDate) +
+        ' · sisa ' + dayDiff(a.dueDate) + ' hari.') +
+
+    '</div>' +
+
+    '<p class="small muted" style="margin-bottom:12px;white-space:pre-wrap">' +
+    esc(a.instructions) + '</p>' +
+
+    (a.attachmentUrl
+      ? '<div style="margin-bottom:12px">' +
+          '<a class="btn sm soft" href="' +
+          esc(a.attachmentUrl) +
+          '" target="_blank" rel="noopener noreferrer">' +
+          'Buka lampiran soal</a></div>'
+      : a.fileData
+        ? '<div style="margin-bottom:12px">' +
+            fileBtn(a.fileName, a.fileData) +
+          '</div>'
+        : '') +
+
+    '<label class="field">' +
+      '<span>Metode pengumpulan</span>' +
+      '<select class="select" name="method" data-submit-method>' +
+        '<option value="file"' +
+        (currentMethod === 'file' ? ' selected' : '') +
+        '>Upload berkas</option>' +
+        '<option value="link"' +
+        (currentMethod === 'link' ? ' selected' : '') +
+        '>Kirim melalui link</option>' +
+      '</select>' +
+    '</label>' +
+
+    '<div id="sub-file-wrap" style="display:' +
+    (currentMethod === 'file' ? '' : 'none') + '">' +
+
+      '<label class="field">' +
+        '<span>Berkas jawaban</span>' +
+        '<span class="file-drop">' +
+          '<input type="file" name="file" ' +
+          'accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">' +
+          '<span id="sb-file-label">' +
+            icon('upload', 'sm') +
+            ' Pilih foto/PDF/dokumen' +
+          '</span>' +
+        '</span>' +
+      '</label>' +
+
+    '</div>' +
+
+    '<div id="sub-link-wrap" style="display:' +
+    (currentMethod === 'link' ? '' : 'none') + '">' +
+
+      '<label class="field">' +
+        '<span>Link jawaban</span>' +
+        '<input class="input" type="url" name="submissionUrl" ' +
+        'placeholder="https://drive.google.com/..." value="' +
+        esc(existing ? (existing.submissionUrl || '') : '') + '">' +
+        '<span class="hint">Pastikan akses link dapat dibuka oleh guru.</span>' +
+      '</label>' +
+
+    '</div>' +
+
+    '<label class="field">' +
+      '<span>Catatan untuk guru <span class="hint">(opsional)</span></span>' +
+      '<textarea class="textarea" name="note" style="min-height:74px" ' +
+      'placeholder="Tambahkan catatan jika diperlukan">' +
+      esc(existing ? existing.note : '') +
+      '</textarea>' +
+    '</label>' +
+
+    '</div>' +
+
+    '<div class="modal-foot">' +
+      '<button type="button" class="btn ghost" data-act="close-modal">Batal</button>' +
+      '<button class="btn primary" type="submit">' +
+      (existing ? 'Perbarui pengumpulan' : 'Kirim jawaban') +
+      '</button>' +
+    '</div>' +
+
+    '</form>'
+  );
+}
+
 
   function gradeModal(sid) {
     const s = db.submissions.find((x) => x.id === sid);
@@ -2029,7 +2119,26 @@ function assignmentModal(cid) {
       '<div class="modal-body">' +
       '<div class="inline" style="margin-bottom:14px"><div class="avatar">' + initials(st.name) + '</div>' +
       '<div><div class="strong">' + esc(st.name) + '</div><div class="tiny muted">' + esc(st.ident || st.email) + '</div></div></div>' +
-      '<div class="kv"><span class="k">Berkas</span><span class="v">' + fileBtn(s.fileName, s.fileData) + '</span></div>' +
+      
+        (s.submissionUrl
+          ? '<div class="kv">' +
+              '<span class="k">Link jawaban</span>' +
+              '<span class="v">' +
+                '<a class="btn sm soft" href="' +
+                esc(s.submissionUrl) +
+                '" target="_blank" rel="noopener noreferrer">' +
+                'Buka jawaban siswa' +
+                '</a>' +
+              '</span>' +
+            '</div>'
+          : '<div class="kv">' +
+              '<span class="k">Berkas</span>' +
+              '<span class="v">' +
+                fileBtn(s.fileName, s.fileData) +
+              '</span>' +
+            '</div>'
+        ) +
+
       '<div class="kv"><span class="k">Dikumpulkan</span><span class="v">' + fmtDateTime(s.submittedAt) + '</span></div>' +
       (s.note ? '<div class="callout info" style="margin:10px 0">Catatan siswa: ' + esc(s.note) + '</div>' : '') +
       '<label class="field" style="margin-top:12px"><span>Nilai (0–100)</span><input class="input" type="number" name="score" min="0" max="100" value="' + (s.score === null || s.score === undefined ? '' : s.score) + '" required></label>' +
@@ -2051,7 +2160,20 @@ function assignmentModal(cid) {
         '<div class="cu-sub">' + esc(st.ident || '-') + '</div></div></div></td>' +
         '<td>' + status + late + '</td>' +
         '<td>' + (sub ? fmtDate(sub.submittedAt.slice(0, 10)) : '—') + '</td>' +
-        '<td>' + (sub ? fileBtn(sub.fileName, sub.fileData) : '—') + '</td>' +
+        
+        '<td>' +
+              (sub
+                ? (sub.submissionUrl
+                    ? '<a class="btn sm soft" href="' +
+                      esc(sub.submissionUrl) +
+                      '" target="_blank" rel="noopener noreferrer">' +
+                      'Buka link' +
+                      '</a>'
+                    : fileBtn(sub.fileName, sub.fileData))
+                : '—'
+              ) +
+        '</td>' +
+
         '<td class="num">' + (sub && sub.score !== null && sub.score !== undefined ? '<b>' + sub.score + '</b>' : '—') + '</td>' +
         '<td style="text-align:right">' + (sub ? '<button class="btn sm soft" data-act="grade-sub" data-id="' + sub.id + '">Nilai</button>' : '<span class="tiny muted">—</span>') + '</td></tr>';
     }).join('');
@@ -2115,11 +2237,41 @@ subsOf(aid).length + '/' + students.length +
       : ''
 ) +
 
-      (st.sub ? '<div class="divider"></div><div class="kv"><span class="k">Berkas jawabanmu</span><span class="v">' + fileBtn(st.sub.fileName, st.sub.fileData) + '</span></div>' +
-        (st.sub.note ? '<div class="kv"><span class="k">Catatan</span><span class="v">' + esc(st.sub.note) + '</span></div>' : '') +
-        (st.sub.score !== null && st.sub.score !== undefined
-          ? '<div class="callout ok" style="margin-top:12px"><b>Nilai: ' + st.sub.score + '/100</b>' + (st.sub.feedback ? '<br>Umpan balik guru: ' + esc(st.sub.feedback) : '') + '</div>'
-          : '<div class="callout warn" style="margin-top:12px">Sudah dikumpulkan, menunggu penilaian guru.</div>') : '') +
+      
+(st.sub
+  ? '<div class="divider"></div>' +
+
+    (st.sub.submissionUrl
+      ? '<div class="kv">' +
+          '<span class="k">Link jawabanmu</span>' +
+          '<span class="v">' +
+            '<a class="btn sm soft" href="' +
+            esc(st.sub.submissionUrl) +
+            '" target="_blank" rel="noopener noreferrer">' +
+            'Buka jawaban' +
+            '</a>' +
+          '</span>' +
+        '</div>'
+      : '<div class="kv">' +
+          '<span class="k">Berkas jawabanmu</span>' +
+          '<span class="v">' +
+            fileBtn(st.sub.fileName, st.sub.fileData) +
+          '</span>' +
+        '</div>'
+    ) +
+
+    (st.sub.note
+      ? '<div class="kv"><span class="k">Catatan</span><span class="v">' +
+        esc(st.sub.note) + '</span></div>'
+      : '') +
+
+    (st.sub.score !== null && st.sub.score !== undefined
+      ? '<div class="callout ok" style="margin-top:12px"><b>Nilai: ' +
+        st.sub.score + '/100</b>' +
+        (st.sub.feedback ? '<br>Umpan balik guru: ' + esc(st.sub.feedback) : '') +
+        '</div>'
+      : '<div class="callout warn" style="margin-top:12px">Sudah dikumpulkan, menunggu penilaian guru.</div>')
+  : '') +
       '</div><div class="modal-foot">' +
       '<button class="btn ghost" data-act="close-modal">Tutup</button>' +
       (st.key === 'graded' ? '' : '<button class="btn primary" data-act="submit-assignment" data-id="' + aid + '">' + icon('upload', 'sm') + (st.sub ? 'Perbarui berkas' : 'Kumpulkan tugas') + '</button>') +
@@ -2423,25 +2575,76 @@ async assignment(d, f) {
   toast('Tugas berhasil dipublikasikan ke siswa.', 'ok');
 },
 
-    async submission(d, f) {
-      const aid = f.getAttribute('data-aid');
-      const a = db.assignments.find((x) => x.id === aid);
-      const file = await pickFile(f.querySelector('input[type=file]'), 2);
-      if (!file) return toast('Pilih berkas jawaban (PDF/JPG/PNG/DOCX).', 'error');
-      const existing = submissionOf(aid, me().id);
-      if (existing) {
-        existing.fileName = file.name; existing.fileData = file.data;
-        existing.note = (d.note || '').trim(); existing.submittedAt = new Date().toISOString();
-      } else {
-        db.submissions.push({
-          id: uid('sb'), assignmentId: aid, studentId: me().id, fileName: file.name, fileData: file.data,
-          note: (d.note || '').trim(), submittedAt: new Date().toISOString(), score: null, feedback: '', gradedAt: null
-        });
-      }
-      if (!save()) return;
-      closeModal(); render();
-      toast(a && new Date().toISOString().slice(0, 10) > a.dueDate ? 'Terkumpul (terlambat). Guru akan menerima notifikasi di daftar pengumpulan.' : 'Tugas berhasil dikumpulkan.', 'ok');
-    },
+    
+async submission(d, f) {
+  const aid = f.getAttribute('data-aid');
+  const a = db.assignments.find((x) => x.id === aid);
+  const existing = submissionOf(aid, me().id);
+
+  const method = d.method || 'file';
+  let file = null;
+  let submissionUrl = '';
+
+  if (method === 'file') {
+    file = await pickFile(f.querySelector('input[type="file"]'));
+
+    if (!file && !(existing && existing.fileData)) {
+      return toast('Pilih berkas jawaban terlebih dahulu.', 'error');
+    }
+  } else if (method === 'link') {
+    submissionUrl = (d.submissionUrl || '').trim();
+
+    if (!/^https?:\/\/.+/i.test(submissionUrl)) {
+      return toast('Masukkan link yang valid, diawali http:// atau https://', 'error');
+    }
+  } else {
+    return toast('Pilih metode pengumpulan.', 'error');
+  }
+
+  const payload = {
+    fileName: method === 'file'
+      ? (file ? file.name : existing.fileName)
+      : '',
+
+    fileData: method === 'file'
+      ? (file ? file.data : existing.fileData)
+      : '',
+
+    submissionUrl: method === 'link'
+      ? submissionUrl
+      : '',
+
+    submissionType: method,
+    note: (d.note || '').trim(),
+    submittedAt: new Date().toISOString()
+  };
+
+  if (existing) {
+    Object.assign(existing, payload);
+  } else {
+    db.submissions.push({
+      id: uid('sb'),
+      assignmentId: aid,
+      studentId: me().id,
+      ...payload,
+      score: null,
+      feedback: '',
+      gradedAt: null
+    });
+  }
+
+  if (!save()) return;
+
+  closeModal();
+  render();
+
+  toast(
+    a && new Date().toISOString().slice(0, 10) > a.dueDate
+      ? 'Tugas berhasil dikumpulkan (terlambat).'
+      : 'Tugas berhasil dikumpulkan.',
+    'ok'
+  );
+},
 
     grade(d, f) {
       const sid = f.getAttribute('data-sid');
@@ -2714,18 +2917,21 @@ async assignment(d, f) {
       toast('Nilai ' + type + ' tersimpan.', 'ok');
       return;
     }
-    if (el.matches('select[data-mat]')) {
-      ['teks', 'file', 'link', 'video'].forEach((k) => {
-        const box = document.getElementById('mt-' + k);
-        if (box) box.style.display = k === el.value ? '' : 'none';
-      });
-      return;
-    }
-    if (el.type === 'file') {
-      const drop = el.closest('.file-drop');
-      const span = drop ? drop.querySelector('span') : null;
-      if (span && el.files && el.files[0]) span.textContent = '📎 ' + el.files[0].name;
-    }
+    if (el.matches('select[data-submit-method]')) {
+  const fileWrap = document.getElementById('sub-file-wrap');
+  const linkWrap = document.getElementById('sub-link-wrap');
+
+  if (fileWrap) {
+    fileWrap.style.display =
+      el.value === 'file' ? '' : 'none';
+  }
+
+  if (linkWrap) {
+    linkWrap.style.display =
+      el.value === 'link' ? '' : 'none';
+  }
+
+  return;}
   }
 
   document.addEventListener('click', onClick);
