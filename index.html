@@ -1909,7 +1909,7 @@ details.sqlbox[open] summary{margin-bottom:8px}
       '</select></label></div>' +
       '<label class="field"><span>Judul materi</span><input class="input" name="title" placeholder="cth. Besaran &amp; Pengukuran" required value="' + esc(m ? m.title : '') + '"></label>' +
       '<div id="mt-teks" style="display:' + show('teks') + '"><label class="field"><span>Isi materi</span><textarea class="textarea" name="content" style="min-height:140px" placeholder="Tulis ringkasan materi, rumus, atau tautan latihan...">' + esc(m ? m.content : '') + '</textarea></label></div>' +
-      '<div id="mt-file" style="display:' + show('file') + '"><label class="field"><span>Berkas materi</span><span class="file-drop"><input type="file" name="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt"><span>' + icon('upload', 'sm') + ' Pilih berkas (tanpa batas 2 MB)</span></span></label>' +
+      '<div id="mt-file" style="display:' + show('file') + '"><label class="field"><span>Berkas materi</span><span class="file-drop"><input type="file" name="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt"><span>' + icon('upload', 'sm') + ' Pilih berkas (maksimal 2 MB)</span></span></label>' +
       (editing && m.fileName ? '<p class="tiny muted" style="margin-top:6px">Berkas saat ini: <b>' + esc(m.fileName) + '</b>. Biarkan kosong bila tidak diganti.</p>' : '') + '</div>' +
       '<div id="mt-link" style="display:' + show('link') + '"><label class="field"><span>URL tautan</span><input class="input" name="url_link" placeholder="https://..." value="' + esc(editing && type === 'link' ? m.url : '') + '"></label></div>' +
       '<div id="mt-video" style="display:' + show('video') + '"><label class="field"><span>URL video (YouTube/Drive)</span><input class="input" name="url_video" placeholder="https://youtube.com/watch?v=..." value="' + esc(editing && type === 'video' ? m.url : '') + '"></label></div>' +
@@ -2014,7 +2014,7 @@ function assignmentModal(cid) {
       '<p class="small muted" style="margin-bottom:12px;white-space:pre-wrap">' + esc(a.instructions) + '</p>' +
       (a.fileData ? '<div style="margin-bottom:12px">' + fileBtn(a.fileName, a.fileData) + '</div>' : '') +
       '<label class="field"><span>Berkas jawaban</span><span class="file-drop"><input type="file" name="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" required>' +
-      '<span id="sb-file-label">' + icon('upload', 'sm') + ' Pilih foto/PDF/dokumen (tanpa batas 2 MB)</span></span></label>' +
+      '<span id="sb-file-label">' + icon('upload', 'sm') + ' Pilih foto/PDF/dokumen (maksimal 2 MB)</span></span></label>' +
       '<label class="field"><span>Catatan untuk guru <span class="hint">(opsional)</span></span><textarea class="textarea" name="note" style="min-height:74px" placeholder="cth. Nomor 5 saya kerjakan dengan cara berbeda">' + esc(existing ? existing.note : '') + '</textarea></label>' +
       '</div><div class="modal-foot"><button type="button" class="btn ghost" data-act="close-modal">Batal</button>' +
       '<button class="btn primary" type="submit">' + (existing ? 'Perbarui pengumpulan' : 'Kirim jawaban') + '</button></div></form>');
